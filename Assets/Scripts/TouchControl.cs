@@ -7,12 +7,12 @@ sealed class TouchControl
     int id=-1;
     Vector2 origin;
     float start;
-    bool tracking;
+    bool tracking,consumed;
     public void Clear(){tracking=false;id=-1;}
     void Down(int finger,Vector2 p)
     {
         if(tracking||p.y>Screen.safeArea.yMax-Screen.height*.115f)return;
-        tracking=true;id=finger;origin=p;start=Time.unscaledTime;
+        tracking=true;consumed=false;id=finger;origin=p;start=Time.unscaledTime;
     }
     void Drag(Trail run,Vector2 p,bool fast)
     {
@@ -23,7 +23,12 @@ sealed class TouchControl
         threshold*=fast?.73f:1;
         if(t>.46f){origin=p;start=Time.unscaledTime;return;}
         if(d.sqrMagnitude<threshold*threshold)return;
-        if(Abs(d.x)>Abs(d.y))run.Steer(d.x>0?1:-1);
+        if(Abs(d.x)>Abs(d.y)){
+            if(consumed&&Abs(d.x)<threshold*1.65f)return;
+            run.Steer(d.x>0?1:-1);
+            // Let a longer sweep cross both lanes or flow into a jump.
+            origin=p;start=Time.unscaledTime;consumed=true;return;
+        }
         else if(d.y>0)run.Jump();else run.Slide();
         Clear();
     }

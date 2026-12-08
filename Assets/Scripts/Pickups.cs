@@ -111,8 +111,9 @@ public sealed class Pickups
                 pool[k].Add(pool[k].Count==0?Make(m.type,street):Object.Instantiate(pool[k][0]));
             var t = pool[k][j];
             if(!t.gameObject.activeSelf)t.gameObject.SetActive(true);
-            t.position = Forest.Point(m.at, m.lane * 1.85f);
-            t.rotation = Forest.Heading(m.at);
+            float z=m.Position(run.distance);
+            t.position = Forest.Point(z, m.lane * 1.85f);
+            t.rotation = Forest.Heading(z);
             if (!m.IsHazard)
             {
                 t.position += Vector3.up * (.86f + .08f * Mathf.Sin(m.at + run.distance));

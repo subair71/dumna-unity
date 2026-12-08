@@ -41,6 +41,16 @@ sealed class AdBreaks
         Invoke("banner",host,visible);
 #endif
     }
+    public void Open(){
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if(!online||active||Time.realtimeSinceStartup-last<120)return;
+        try{
+            if(!bridge.CallStatic<bool>("readyOpen"))return;
+            last=Time.realtimeSinceStartup;active=native=true;bonus=false;elapsed=0;
+            Invoke("open",host);
+        }catch(System.Exception){native=false;active=false;}
+#endif
+    }
     public void AfterRun()
     {
         if(++runs%3==0 && Time.realtimeSinceStartup-last>90)Begin(false);

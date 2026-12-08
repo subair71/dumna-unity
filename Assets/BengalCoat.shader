@@ -4,6 +4,7 @@ Shader "Dumna/BengalCoat"
     {
         _BaseMap("Pigment",2D)="white"{}
         _BaseColor("Tint",Color)=(1,1,1,1)
+        _Wet("Rain",Float)=0
         _Variant("Coat",Float)=0
         _Cull("Cull",Float)=2
         _Fibre("Guard hairs",Float)=0
@@ -31,7 +32,7 @@ Shader "Dumna/BengalCoat"
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor;
             float4 _BaseMap_ST;
-            float _Variant, _Cull, _Fibre, _Cutoff;
+            float _Wet, _Variant, _Cull, _Fibre, _Cutoff;
             CBUFFER_END
             struct InputDataCat {float4 vertex:POSITION; float3 n:NORMAL; float2 uv:TEXCOORD0; float3 bind:TEXCOORD2;};
             struct Interpolated {float4 clipPos:SV_POSITION; float3 world:TEXCOORD0; half3 n:TEXCOORD1; float2 uv:TEXCOORD2; float3 bind:TEXCOORD3; half fog:TEXCOORD4;};
@@ -93,6 +94,8 @@ Shader "Dumna/BengalCoat"
                 half3 key=sun.color*(.22+.78*sun.shadowAttenuation);
                 half3 color=albedo*(sky*(.72+.19*n.y)+key*saturate(.86*nl+.14));
                 color+=key*(.025+.21*rim)*saturate(nl+.35)*half3(1.,.69,.39)*(.81+fibre);
+                half gleam=pow(saturate(dot(n,SafeNormalize(view+sun.direction))),26.);
+                color=color*(1.-.23*_Wet)+key*_Wet*(.29*gleam+.12*rim)*(.8+grain);
                 return half4(MixFog(color,i.fog),1.);
             }
             ENDHLSL

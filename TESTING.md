@@ -1,8 +1,13 @@
-# Dumna 0.4.0 | Android test build
+# Dumna 0.5.0 | Android test build
 
 Use Unity 6000.0.85f2, Android ARM64, minimum API 24. Open Shola and use Dumna > Prepare forest before building locally. Cloud Build uses DumnaCloud.PreExport and runs RaceChecks before packaging. Keep Native/DumnaAds.java in the project root under Native. The Android postprocessor includes it and requests the Google Mobile Ads sample app and SDK. Network access to Google Maven is necessary at build time.
 
 ## Test checklist on a phone
+
+- Update from 0.4. Start Adventure and finish 800 m, then finish the timed run. Try the 100–140 m water section from both side lanes and the bridge in the centre. Inspect replay after a collision. Replay reconstructs recent runner poses and nearby obstacles, without replaying rewards or every pickup.
+- Camp includes UTC daily rewards, a Monday week reset, level chests, badges and a local demo store. Purchases have no billing. Check voluntary Google test ads on returning to Home after cooldown. Check buzz, steady camera, all four quality levels and FPS targets including automatic downshift.
+- Sync is optional. Server/camp.py is a local test backend. Run python -B Server/check.py, then python Server/camp.py on the host. For remote testing configure HTTPS with request limits, timeouts and rate limiting on a reverse proxy to localhost port 8620. Use only a trusted host. Keep the private key secret. Save uploads progress and an anonymous best score. Loading requires explicit replacement. Keys in this testing build use local preferences. Add platform secure storage, account recovery, authenticated anti-cheat, abuse protection and deletion controls before public deployment. The diagnostic action shares a count of managed errors only.
+- For an owner-signed bundle, switch to Android and run Dumna > Build signed Android bundle with DUMNA_STORE, DUMNA_ALIAS, DUMNA_STORE_PASS and DUMNA_KEY_PASS in a private signing environment. Never commit credentials. The bundle still has demo store and ad logic. Test using an internal track before release.
 
 - Install over 0.3 and check the wallet and Classic record. Cycle the home pace button, checking separate best distances. Look for ground slip in Sprint and at speed transitions. To bake motion from the project root use python SourceArt/gallop.py for Classic and add --sprint for the fast track.
 - Check Den > Today before and after a run. Goals should pay once on settlement and reset at UTC midnight. Buy an upgrade and switch between unlocked coats. Restart to check persistence. Verify the wallet never goes negative.

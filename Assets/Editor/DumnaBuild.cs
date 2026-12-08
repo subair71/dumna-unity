@@ -161,8 +161,8 @@ public static class DumnaBuild
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bilvok.dumna.shola");
-        PlayerSettings.bundleVersion = "0.4.0";
-        PlayerSettings.Android.bundleVersionCode = 4;
+        PlayerSettings.bundleVersion = "0.5.0";
+        PlayerSettings.Android.bundleVersionCode = 5;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -183,6 +183,9 @@ public static class DumnaBuild
         Surface("Wood", "bark_brown_01", "bark_brown_01Normal", .18f, new Color(.83f, .72f, .53f));
         Surface("Stone", "rocky_terrain_02", "rocky_terrain_02Normal", .21f, white);
         Surface("Ink", null, null, .19f, new Color(.18f, .07f, .014f));
+        Surface("Rice","forest_ground_05",null,.23f,new Color(.73f,1,.29f),true);
+        var stream=M("River","Dumna/Current");
+        stream.SetTexture("_BaseMap",Texture("rocky_terrain_02"));
         Plant("Fern", "fern");
         Plant("Leaves", "twigs");
         Jewel("Magnet",new Color(1,.19f,.095f));
@@ -201,6 +204,7 @@ public static class DumnaBuild
         var sky = M("Dawn", "Skybox/Panoramic");
         sky.SetTexture("_MainTex", Texture("dusk"));
         sky.SetFloat("_Rotation", 109);
+        var silt=M("Silt","Universal Render Pipeline/Unlit");silt.SetFloat("_Cull",0);silt.SetColor("_BaseColor",new Color(.11f,.085f,.066f));
         var rain = M("Rain", "Universal Render Pipeline/Unlit");
         rain.SetFloat("_Cull", 0);
         rain.SetColor("_BaseColor", new Color(.72f, .82f, .85f));
@@ -219,6 +223,34 @@ public static class DumnaBuild
             EditorSceneManager.OpenScene(Scene);
     }
 
+    [MenuItem("Dumna/Build signed Android bundle")]
+    public static void Bundle(){
+        string Read(string name){
+            string value=Environment.GetEnvironmentVariable(name);
+            if(string.IsNullOrEmpty(value))throw new BuildFailedException("Missing signing input "+name);
+            return value;
+        }
+        if(EditorUserBuildSettings.activeBuildTarget!=BuildTarget.Android)throw new BuildFailedException("Switch to Android");
+        Prepare();RaceChecks.Run();
+        bool prior=EditorUserBuildSettings.buildAppBundle,custom=PlayerSettings.Android.useCustomKeystore;
+        string file=PlayerSettings.Android.keystoreName,alias=PlayerSettings.Android.keyaliasName;
+        try{
+            PlayerSettings.Android.useCustomKeystore=true;
+            PlayerSettings.Android.keystoreName=Read("DUMNA_STORE");
+            PlayerSettings.Android.keyaliasName=Read("DUMNA_ALIAS");
+            PlayerSettings.Android.keystorePass=Read("DUMNA_STORE_PASS");
+            PlayerSettings.Android.keyaliasPass=Read("DUMNA_KEY_PASS");
+            EditorUserBuildSettings.buildAppBundle=true;
+            Directory.CreateDirectory("Builds");
+            var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{scenes=new[]{Scene},locationPathName="Builds/Dumna.aab",target=BuildTarget.Android,options=BuildOptions.StrictMode});
+            if(report.summary.result!=BuildResult.Succeeded)throw new BuildFailedException(report.summary.result.ToString());
+        }finally{
+            PlayerSettings.Android.keystorePass=PlayerSettings.Android.keyaliasPass="";
+            PlayerSettings.Android.keystoreName=file;PlayerSettings.Android.keyaliasName=alias;
+            PlayerSettings.Android.useCustomKeystore=custom;
+            EditorUserBuildSettings.buildAppBundle=prior;
+        }
+    }
     [MenuItem("Dumna/Build Android APK")]
     public static void Android()
     {

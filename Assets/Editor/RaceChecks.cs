@@ -102,6 +102,35 @@ public static class RaceChecks
                 }
             }
         }
+        var season=new Journal();
+        Check(season.Claim(2100)==10&&season.Claim(2100)==0&&season.Claim(2101)==15,"daily chain");
+        Check(season.Starter()&&!season.Starter(),"one test pack");
+        season.Complete(new Trail(1),3000,2101);
+        Check(season.weeklyPaid&&season.boxes>=7&&season.Level==7,"weekly and level");
+        int before=season.boxes;
+        Check(season.OpenBox()>=8&&season.boxes==before-1,"chest");
+        season.Week(2108);Check(!season.weeklyPaid&&season.weekly==0,"week reset");
+        foreach(int mode in new[]{1,2}){
+            var trip=new Trail(45){challenge=mode};
+            trip.Steer(1);
+            for(int i=0;i<15000&&!trip.won;i++){trip.protection=2;trip.Tick(.01f);}
+            Check(trip.won&&!trip.dead&&trip.riverTime>1,"challenge and crossing");
+            Check(mode==1?trip.distance==800:trip.elapsed>=60&&trip.elapsed<60.02f,"finish condition");
+            int bank=trip.paws;trip.Tick(.1f);Check(trip.paws==bank,"single finish");
+        }
+        var traffic=new Marker(Token.Rock,0,650);
+        Check(traffic.Position(640)<traffic.Position(645)&&traffic.Position(650)==650,"moving van");
+        for(int i=-40;i<3200;i++){
+            float d=i*.5f;
+            float step=UnityEngine.Vector3.Distance(Forest.Line(d),Forest.Line(d+.5f));
+            Check(step>.491f&&step<.56f,"continuous road at "+d);
+        }
+        var zero=Forest.Heading(20)*UnityEngine.Vector3.forward;
+        var turn=Forest.Heading(90)*UnityEngine.Vector3.forward;
+        Check(UnityEngine.Mathf.Abs(UnityEngine.Vector3.Dot(zero,turn))<.05f,"quarter bend");
+        var clone=UnityEngine.JsonUtility.FromJson<Journal>(UnityEngine.JsonUtility.ToJson(season));
+        Check(clone.Valid()&&clone.wallet==season.wallet&&clone.starter,"sync round trip");
+        UnityEngine.Debug.Log("DUMNA VALLEY PASS: road continuity, bend, water, challenges, traffic, daily, weekly, chest and sync");
         UnityEngine.Debug.Log("DUMNA DEN PASS: three paces, clear routes, missions, streak, magnet, rescue, upgrades and coats");
         UnityEngine.Debug.Log("DUMNA CHECKS PASSED: controls, collision, rewards and four districts at 30/60/90/120 fps");
     }

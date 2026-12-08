@@ -13,6 +13,28 @@ public sealed class Bengal
     readonly Vector3[] rest;
     readonly Gallop gait, sprint;
     SkinnedMeshRenderer coat;
+    readonly System.Collections.Generic.List<SkinnedMeshRenderer> face=new System.Collections.Generic.List<SkinnedMeshRenderer>();
+    static readonly int[] feet={1,2,3,0};
+    public Vector3 Paw(int beat)=>bone[11+feet[beat%4]*4].position;
+    public void Weather(float wet){
+        foreach(var m in pigment)if(m)m.SetFloat("_Wet",wet);
+    }
+    static void Expression(Mesh mesh,Vector3[] vertices,int slot){
+        var blink=new Vector3[vertices.Length];var ears=new Vector3[vertices.Length];
+        for(int i=0;i<vertices.Length;i++){
+            var v=vertices[i];float z=Mathf.Abs(v.z);
+            float mask=Mathf.Clamp01(1-Mathf.Abs(z-.117f)/.055f)*Mathf.Clamp01((v.x-1.04f)*21);
+            float lid=Mathf.Clamp01(1-Mathf.Abs(v.y-1.109f)/.052f);
+            if(slot==2||slot==5)blink[i]=new Vector3(-.022f,(1.109f-v.y)*.97f,0);
+            else blink[i]=new Vector3(.014f,(1.109f-v.y)*.94f,0)*mask*lid;
+            if(v.x>.77f&&v.x<1.01f&&z>.076f){
+                float lift=Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.15f,1.28f,v.y));
+                ears[i]=new Vector3(-.046f,-.022f,Mathf.Sign(v.z)*.028f)*lift*(v.z>0?1:.4f);
+            }
+        }
+        mesh.AddBlendShapeFrame("Blink",100,blink,null,null);
+        mesh.AddBlendShapeFrame("Listen",100,ears,null,null);
+    }
     readonly Material[] pigment=new Material[2];
     public void SetCoat(int type)
     {
@@ -84,6 +106,10 @@ public sealed class Bengal
                 }
                 var r = new GameObject(mesh.name).AddComponent<SkinnedMeshRenderer>();
                 r.transform.SetParent(body, false);
+                if(slot!=3){
+                    Expression(mesh,pos,slot);
+                    face.Add(r);
+                }
                 r.sharedMesh = mesh;
                 r.quality = SkinQuality.Bone4;
                 r.bones = bone;
@@ -116,17 +142,20 @@ public sealed class Bengal
         }
         Resources.UnloadAsset(data);
     }
-    public void Pose(float cycles, float rise, float slide, float lean, float impact, float idle, float time,float speed)
+    public void Pose(float cycles, float rise, float slide, float lean, float impact, float idle, float time,float speed,float swim)
     {
         float t = Mathf.Repeat(cycles, 2) * frames * .5f;
         int f = (int)t % frames, g = (f + 1) % frames;
         t -= Mathf.Floor(t);
         float Y(int a) => Mathf.Lerp(lift[a, f], lift[a, g], t);
         Quaternion Q(int a, int j) => Quaternion.Slerp(clips[a, f, j], clips[a, g, j], t);
-        float breath = idle * Mathf.Sin(time * 2.45f);
+        float blink=Mathf.SmoothStep(0,1,1-Mathf.Abs(Mathf.Repeat(time+1.37f,4.83f)-2.415f)/.105f);
+        float listen=Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*2.34f)),14)*(.48f+.52f*idle);
+        foreach(var skin in face){skin.SetBlendShapeWeight(0,100*blink);skin.SetBlendShapeWeight(1,100*listen);}
+        float breath = (idle+.28f)*Mathf.Sin(time * 2.45f);
         float action = Mathf.Max(rise,slide);
         body.localPosition=Vector3.up*(Y(1)*rise + Y(2)*slide + .004f);
-        body.localScale = new Vector3(1 + .015f * impact, 1 - .25f * slide - .048f * impact, 1);
+        body.localScale = new Vector3(1 + .015f * impact, 1 - .25f * slide - .048f * impact + .009f*breath, 1+.018f*breath);
         body.localRotation = Quaternion.Euler(0, -90 + lean * 10, 0);
         float stride=Mathf.InverseLerp(11,24,speed);
         for(int i=0;i<bone.Length;i++)
@@ -142,6 +171,17 @@ public sealed class Bengal
             if (rise>0) q=Quaternion.Slerp(q,Q(1,i),rise);
             if (slide>0) q=Quaternion.Slerp(q,Q(2,i),slide);
             bone[i].localRotation=Quaternion.Slerp(q,Quaternion.identity,idle);
+        }
+        if(swim>0){
+            for(int j=8;j<24;j++){
+                int leg=(j-8)/4;
+                float a=cycles*6.283185f+(leg==1||leg==2?Mathf.PI:0);
+                float turn=(j%4==0?37*Mathf.Sin(a):j%4==1?24*Mathf.Cos(a):10*Mathf.Sin(a+.5f));
+                bone[j].localPosition=Vector3.Lerp(bone[j].localPosition,rest[j],swim);
+                bone[j].localRotation=Quaternion.Slerp(bone[j].localRotation,Quaternion.Euler(0,0,turn),swim);
+            }
+            bone[3].localPosition+=Vector3.up*.16f*swim;
+            bone[3].localRotation*=Quaternion.Euler(0,0,16*swim);
         }
         bone[3].localRotation *= Quaternion.Euler(lean*3,lean*8+idle*7*Mathf.Sin(time*.83f),breath*1.65f-impact*4-idle*8);
         bone[2].localRotation *= Quaternion.Euler(0,lean*3,breath*1.2f);

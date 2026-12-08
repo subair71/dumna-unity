@@ -50,13 +50,19 @@ public sealed class Monsoon
         float wet = weather ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.25f, .7f, -Mathf.Cos(d * .016f))) : 0;
         Wet = wet;
         float twilight = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,.83f,Mathf.Cos((d-700)*Mathf.PI/400)));
+        float phase=Mathf.Repeat(d/800+.05f,1);
+        sun.transform.rotation=Quaternion.Euler(8+52*(1-twilight),113+phase*360,0);
+        RenderSettings.ambientGroundColor=Color.Lerp(new Color(.27f,.22f,.16f),new Color(.06f,.09f,.16f),twilight);
         sun.color = Color.Lerp(new Color(1, .79f, .55f), new Color(.75f, .84f, 1), wet);
-        sun.intensity = Mathf.Lerp(1.55f, .64f, wet) * (1-.51f*twilight);
+        sun.intensity = Mathf.Lerp(1.55f, .64f, wet) * (1-.72f*twilight);
         sun.shadows = ultra ? LightShadows.Soft : LightShadows.None;
         RenderSettings.fogDensity = .021f + wet * .013f;
         RenderSettings.fogColor = Color.Lerp(Color.Lerp(morning, storm, wet),new Color(.44f,.43f,.54f),twilight*.72f);
         RenderSettings.ambientSkyColor = Color.Lerp(new Color(.75f, .8f, .88f), new Color(.54f, .64f, .73f), wet);
         RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.52f, .53f, .4f), storm, wet);
+        RenderSettings.ambientSkyColor=Color.Lerp(RenderSettings.ambientSkyColor,new Color(.17f,.24f,.41f),twilight);
+        RenderSettings.ambientEquatorColor=Color.Lerp(RenderSettings.ambientEquatorColor,new Color(.13f,.16f,.26f),twilight);
+        RenderSettings.skybox.SetFloat("_Exposure",1-.82f*twilight);
         mud.SetFloat("_Smoothness", gloss + .42f * wet);
         if(rain.gameObject.activeSelf!=(wet>.03f))rain.gameObject.SetActive(wet > .03f);
         if (!rain.gameObject.activeSelf)

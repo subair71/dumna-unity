@@ -8,8 +8,23 @@ public sealed partial class Forest
 {
     const int Length = 20, Count = 7;
     readonly Segment[] sections = new Segment[Count];
-    public static Vector3 Line(float z) => new Vector3(6.4f * Sin(z * .045f) + 2.6f * Sin(z * .079f),
-                                                       1.25f * Sin(z * .043f) + .38f * Sin(.078f * z), z);
+    // Two tangent quarter circles with continuous heading and unit horizontal arc length.
+    public static Vector3 Line(float z)
+    {
+        const float r=80/PI;
+        float block=Floor(z/400), d=z-block*400;
+        float x=block*(230+2*r), f=block*(90+2*r);
+        if(d<40)f+=d;
+        else if(d<80){float a=(d-40)/r;x+=r*(1-Cos(a));f+=40+r*Sin(a);}
+        else if(d<310){x+=r+d-80;f+=40+r;}
+        else if(d<350){float a=(d-310)/r;x+=r+230+r*Sin(a);f+=40+r+r*(1-Cos(a));}
+        else {x+=230+2*r;f+=40+2*r+d-350;}
+        float h=(1.25f*Sin(z*.043f)+.38f*Sin(.078f*z));
+        float loc=Repeat(z,800);
+        h*=SmoothStep(0,1,InverseLerp(20,37,Abs(loc-120)));
+        if(loc>=160&&loc<180)h+=1.65f*Pow(Sin((loc-160)*PI/20),2);
+        return new Vector3(x,h,f);
+    }
     public static Quaternion Heading(float z) => Quaternion.LookRotation(Line(z + .12f) - Line(z - .12f),
                                                                          Vector3.up);
     public static Vector3 Point(float z, float x) => Line(z) + Heading(z) * Vector3.right * x;
@@ -89,6 +104,8 @@ public sealed partial class Forest
         public Segment()
         {
             var t = new GameObject("Shola canopy").transform;
+            water=new Surface("River",t);
+            grass=new Surface("Rice",t);
             road = new Surface("Trail", t);
             earth = new Surface("Earth", t);
             wood = new Surface("Wood", t);
@@ -164,13 +181,16 @@ public sealed partial class Forest
             rnd = new System.Random(unchecked(id * 7919 + 311));
             int z0 = id * Length;
             int area=Max(0,z0)/200%4;
+            if(Trail.Ford(z0)){Crossing(z0);Flush();return;}
             if(area!=0) Streets(area,z0);
+            if(area==1)Paddy(z0);
+            if(area<=1)Ridge(z0);
             Vector3 Bank(float z, int s, float x) =>
                 Point(z, x * s) + U * ((area==0?1:0)*(x - 3.05f) * (.22f + .15f * Sin(.21f * z + s)));
             for (int k = 0; k < Length; k++)
             {
                 float a = z0 + k, b = a + 1;
-                if(area>0) Pave(a,b); else road.Face(Point(a, -3.06f), Point(b, -3.06f), Point(b, 3.06f), Point(a, 3.06f), 0, a / 6, 1,
+                if(area>0) Pave(a,b); else (a%800>=160&&a%800<180?stone:road).Face(Point(a, -3.06f), Point(b, -3.06f), Point(b, 3.06f), Point(a, 3.06f), 0, a / 6, 1,
                           b / 6);
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -195,6 +215,10 @@ public sealed partial class Forest
                         Rock(Bank(z, s, x) - U * .09f, R(.21f, .88f));
                 }
             }
+            Flush();
+        }
+        void Flush(){
+            water.Commit();grass.Commit();
             road.Commit();
             earth.Commit();
             wood.Commit();

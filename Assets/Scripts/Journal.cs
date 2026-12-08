@@ -3,10 +3,11 @@ using UnityEngine;
 namespace Dumna
 {
     // Rewards are local to the installation. No network, account, or purchases.
-    public sealed class Journal
+    [System.Serializable]
+    public sealed partial class Journal
     {
         public int wallet, runs, metres, longest, bestChain, pickups, saved, outfit, owned=1, day, mask;
-        public readonly int[] progress = new int[3], levels = new int[3], records = new int[3];
+        public int[] progress = new int[3], levels = new int[3], records = new int[3];
         public static readonly string[] Names={"Bengal","White tiger","Golden tiger"};
         public static readonly int[] Prices={0,120,220};
         public static readonly string[] Skills={"Shield","Paw magnet","Double paws"};
@@ -37,7 +38,7 @@ namespace Dumna
             }
             records[1]=Math.Max(records[1],Get("record"));
             longest=Math.Max(records[0],Math.Max(records[1],records[2]));
-            Date(Today);
+            Date(Today);LoadSeason();
         }
         public void Save()
         {
@@ -48,7 +49,7 @@ namespace Dumna
             for(int i=0;i<3;i++){
                 Put("mission"+i,progress[i]);Put("skill"+i,levels[i]);Put("paceBest"+i,records[i]);
             }
-            PlayerPrefs.Save();
+            SaveSeason();PlayerPrefs.Save();
         }
         public int Cost(int i)=>40*(levels[i]+1);
         public bool Upgrade(int i)
@@ -79,7 +80,7 @@ namespace Dumna
             longest=Math.Max(longest,distance);
             bestChain=Math.Max(bestChain,r.peak);
             wallet+=r.paws;
-            int award=0;
+            int award=SeasonReward(r,distance);
             for(int i=0;i<3;i++){
                 progress[i]=Math.Min(Goal(i),progress[i]+(i==0?distance:i==1?r.collected:r.powerCount));
                 if(progress[i]<Goal(i)||(mask&(1<<i))!=0)continue;

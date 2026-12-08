@@ -92,8 +92,8 @@ public sealed partial class Forest
         {
             for(int s=-1;s<=1;s+=2)
             {
-                House(start+5,s,area);
-                House(start+15,s,area);
+                if(area!=1||s<0){House(start+5,s,area);
+                House(start+15,s,area);}
                 Basis(start+(s<0?2:12));
                 Box(iron,s*3.86f,-.35f,0,.092f,5.75f,.092f);
                 Box(iron,s*3.29f,5.33f,0,1.25f,.085f,.085f);

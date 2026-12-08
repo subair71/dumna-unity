@@ -6,7 +6,7 @@ public sealed partial class DumnaGame
 {
     static readonly string[] tabs={"TODAY","SKILLS","COATS"};
     static readonly string[] help={
-        "Swipe left or right to steer","Dodge rocks and parked vans.",
+        "Swipe left or right to steer","Dodge rocks and moving vans.",
         "Swipe up to jump","Clear logs and striped barriers.",
         "Swipe down to duck","Pass under gates or dive from a jump.",
         "Follow the gold trail","Every 10 tokens in a row adds 5 paws.",
@@ -106,7 +106,7 @@ public sealed partial class DumnaGame
         foreach(var m in trail.markers)
         {
             if(m.used||!m.IsHazard||Abs(m.lane-trail.x)>.52f)continue;
-            float left=(m.at-trail.distance-.52f)/trail.Speed;
+            float left=(m.at-trail.distance-(m.Moving?.74f:.52f))/trail.Speed;
             if(left>1.35f||left<trail.protection)continue;
             bool now=left<=.69f||m.type==Token.Rock;
             string label=m.type==Token.Log?(now?"SWIPE UP":"GET READY TO JUMP"):

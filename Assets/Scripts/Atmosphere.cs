@@ -6,7 +6,29 @@ namespace Dumna
 {
 sealed class Atmosphere
 {
-    readonly AudioSource wind, ground, effects;
+    readonly AudioSource wind, ground, effects, stream, traffic, breath;
+    readonly AudioClip growl;
+    readonly MotionBlur blur;
+    AudioSource Source(string name,float range){
+        var a=new GameObject(name).AddComponent<AudioSource>();
+        a.spatialBlend=1;a.minDistance=3;a.maxDistance=range;a.dopplerLevel=0;
+        a.loop=true;a.volume=0;return a;
+    }
+    public void Hit(){effects.PlayOneShot(crash,.9f);}
+    public void Call(){effects.PlayOneShot(growl,.72f);}
+    AudioClip Growl(){
+        var data=new float[30870];
+        float phase=0,rumble=0;
+        for(int i=0;i<data.Length;i++){
+            float t=(float)i/data.Length;
+            float n=(float)rng.NextDouble()*2-1;
+            rumble+=.054f*(n-rumble);
+            phase+=(61+51*Sin(PI*Pow(t,.6f))+rumble*45)*2*PI/22050;
+            float throat=Sin(phase+rumble*1.7f)+.42f*Sin(phase*2.02f)+.22f*Sin(phase*4.05f);
+            data[i]=Clamp((.34f*throat+rumble*1.9f)*Min(1,t*9)*Pow(1-t,.76f),-.95f,.95f);
+        }
+        var clip=AudioClip.Create("Low growl",data.Length,1,22050,false);clip.SetData(data,0);return clip;
+    }
     readonly AudioClip dirt, hard, splash, rustle, crash;
     readonly Bloom bloom;
     readonly ColorAdjustments grade;
@@ -41,6 +63,8 @@ sealed class Atmosphere
         var volume=eye.gameObject.AddComponent<Volume>();
         volume.isGlobal=true;
         var profile=volume.profile;
+        blur=profile.Add<MotionBlur>();
+        blur.intensity.Override(0);blur.clamp.Override(.025f);
         var tone=profile.Add<Tonemapping>();
         tone.mode.Override(TonemappingMode.ACES);
         bloom=profile.Add<Bloom>();
@@ -57,6 +81,12 @@ sealed class Atmosphere
         wind=eye.gameObject.AddComponent<AudioSource>();
         ground=eye.gameObject.AddComponent<AudioSource>();
         effects=eye.gameObject.AddComponent<AudioSource>();
+        stream=Source("River",55);traffic=Source("Street",42);breath=Source("Breath",10);
+        stream.clip=Noise("Current",4,.56f,0);
+        traffic.clip=Noise("Road noise",5,.029f,0);
+        breath.clip=Noise("Breathing",1.12f,.3f,0);
+        stream.Play();traffic.Play();breath.Play();
+        growl=Growl();
         wind.clip=Noise("Wind through leaves",6,.054f,0);
         wind.volume=0;wind.loop=true;wind.Play();
         dirt=Noise("Paw on soil",.145f,.087f,3);
@@ -65,9 +95,20 @@ sealed class Atmosphere
         rustle=Noise("Brush",.32f,.47f,2.4f);
         crash=Noise("Impact",.54f,.14f,3);
     }
-    public void Draw(Trail run,bool inRun,bool ultra,bool sound,float wet,bool justHit,bool picked)
+    public void Draw(Trail run,bool inRun,bool ultra,bool sound,float wet,bool justHit,bool picked,bool steady)
     {
         data.renderPostProcessing=ultra;
+        blur.intensity.value=steady||!inRun?0:InverseLerp(10,24,run.Speed)*.22f;
+        float d=run.distance, ford=Floor(d/800)*800+112;
+        stream.transform.position=Forest.Point(ford,7);
+        stream.volume=sound?.62f*Clamp01(1-Abs(d-ford)/44):0;
+        traffic.volume=sound&&run.zone>=2?.24f:0;
+        traffic.transform.position=Forest.Point(d+7,3.5f);
+        foreach(var m in run.markers)if(m.Moving&&!m.used){
+            traffic.transform.position=Forest.Point(m.Position(d),m.lane*1.85f);break;
+        }
+        breath.transform.position=Forest.Point(d,run.x*1.85f)+Vector3.up;
+        breath.volume=sound&&inRun?.135f:0;breath.pitch=.84f+run.Speed*.025f;
         eye.allowHDR=ultra;
         grade.postExposure.value=Lerp(.24f,.52f,wet);
         bloom.intensity.value=run.zone==3?.32f:.16f;
@@ -76,14 +117,14 @@ sealed class Atmosphere
         effects.mute=ground.mute=!sound;
         if(!inRun){step=0;previous=0;return;}
         int next=Gallop.Beat(run.cycles);
-        if(justHit)effects.PlayOneShot(crash,.95f);
-        else if(picked)effects.PlayOneShot(rustle,.27f);
+        if(picked)effects.PlayOneShot(rustle,.27f);
         if(run.air>0 && previous==0)effects.PlayOneShot(rustle,.64f);
         bool landing=run.air==0 && previous>0;
         if((step!=next && run.air==0)||landing)
         {
             ground.pitch=.85f+(float)rng.NextDouble()*.27f;
             ground.PlayOneShot(run.zone==0?dirt:hard,landing?.92f:(next%2==0?.41f:.55f));
+            wet=Max(wet,run.Swim);
             if(wet>.26f)ground.PlayOneShot(splash,wet*.42f);
         }
         step=next;previous=run.air;

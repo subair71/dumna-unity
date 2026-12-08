@@ -1,5 +1,6 @@
 package com.bilvok.dumna;
 import android.app.Activity;
+import com.google.android.gms.ads.appopen.AppOpenAd;
 import android.view.Gravity;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
@@ -13,6 +14,25 @@ import com.google.ads.mediation.admob.AdMobAdapter;
 public final class DumnaAds {
     private static final String TEST="ca-app-pub-3940256099942544/";
     private static AdView banner;
+    private static volatile AppOpenAd welcome;
+    private static volatile long loaded;
+    public static void pulse(Activity a){
+        a.runOnUiThread(()->a.getWindow().getDecorView().performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY));
+    }
+    public static boolean readyOpen(){return welcome!=null&&android.os.SystemClock.elapsedRealtime()-loaded<14400000L;}
+    public static void open(Activity a){
+        result=0;
+        a.runOnUiThread(()->{
+            if(busy||!readyOpen()||a.isFinishing()||a.isDestroyed()){result=-1;return;}
+            int seq=generation;
+            busy=true;AppOpenAd ad=welcome;welcome=null;
+            ad.setFullScreenContentCallback(new FullScreenContentCallback(){
+                @Override public void onAdDismissedFullScreenContent(){busy=false;result=1;preload(a,seq);}
+                @Override public void onAdFailedToShowFullScreenContent(AdError err){busy=false;result=1;preload(a,seq);}
+            });
+            ad.show(a);
+        });
+    }
     private static volatile InterstitialAd full;
     private static volatile RewardedAd reward;
     private static volatile int result;
@@ -38,6 +58,11 @@ public final class DumnaAds {
     }
     private static void preload(Activity a,int seq){
         if(!initialized||a.isFinishing()||a.isDestroyed()||seq!=generation)return;
+        if(!readyOpen())AppOpenAd.load(a,TEST+"9257395921",request(),new AppOpenAd.AppOpenAdLoadCallback(){
+            @Override public void onAdLoaded(AppOpenAd ad){
+                if(seq==generation){loaded=android.os.SystemClock.elapsedRealtime();welcome=ad;}
+            }
+        });
         if(full==null)InterstitialAd.load(a,TEST+"1033173712",request(),new InterstitialAdLoadCallback(){
             @Override public void onAdLoaded(InterstitialAd ad){if(seq==generation)full=ad;}
         });
@@ -85,6 +110,6 @@ public final class DumnaAds {
         });
     }
     public static void stop(Activity a){
-        a.runOnUiThread(()->{generation++;initialized=false;banner(a,false);full=null;reward=null;});
+        a.runOnUiThread(()->{generation++;initialized=false;banner(a,false);welcome=null;full=null;reward=null;});
     }
 }

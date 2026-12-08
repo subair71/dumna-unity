@@ -19,6 +19,9 @@ public sealed class Marker
     public readonly int lane;
     public readonly float at;
     public bool used;
+    // A van pulls away as the runner approaches. Visuals and collision use the same coordinate.
+    public bool Moving=>District>=2&&type==Token.Rock;
+    public float Position(float distance)=>Moving?at-Math.Min(12,Math.Max(0,at-distance)*.29f):at;
     public bool IsHazard => type==Token.Log||type==Token.Rock||type==Token.Arch;
     public int District => (int)(at/200)%4;
     public Marker(Token t, int l, float z)
@@ -39,7 +42,23 @@ public sealed class Trail
     public int target, paws;
     public bool dead, revived, banked;
     public int pace=1, collected, chain, peak, powerCount, shieldLevel, magnetLevel, doubleLevel;
-    public float magnet, protection;
+    public float magnet, protection, elapsed, near, riverTime;
+    public int challenge, brushes;
+    public bool won;
+    public static bool Ford(float d)=>d%800>=100 && d%800<140;
+    public float Swim {
+        get {
+            float d=distance%800;
+            return Math.Max(0,Math.Min(1,Math.Min((d-100)/3,(140-d)/3)))*Math.Max(0,Math.Min(1,(Math.Abs(x)-.42f)*2))*(1-Rise);
+        }
+    }
+    public bool Expired=>challenge==2&&elapsed>=60;
+    public bool AdventureDone=>challenge==1&&distance-start>=800;
+    public float Climb=>distance%800>=160&&distance%800<180?1:0;
+    public static readonly string[] Modes={"ENDLESS","ADVENTURE","60 SEC"};
+    public float RunSpeed=>pace==0?Math.Min(15f,8f+(distance-start)/215):
+                          pace==2?Math.Min(24f,14f+(distance-start)/110):
+                          Math.Min(22f,10.5f+(distance-start)/150);
     public void Configure(int speed,int[] levels)
     {
         pace=Math.Min(2,Math.Max(0,speed));
@@ -62,9 +81,7 @@ public sealed class Trail
     public int zone => ((int)distance / 200) % 4;
     public static readonly string[] Areas = { "SHOLA FOREST", "HILL VILLAGE", "MARKET ROAD", "CITY LIGHTS" };
     float start;
-    public float Speed => pace==0?Math.Min(15f,8f+(distance-start)/215):
-                          pace==2?Math.Min(24f,14f+(distance-start)/110):
-                          Math.Min(22f,10.5f+(distance-start)/150);
+    public float Speed=>RunSpeed*(1-.42f*Swim-.12f*Climb);
     public void StartAt(int area)
     {
         start = distance = 200 * Math.Max(0,Math.Min(3,area));
@@ -115,21 +132,33 @@ public sealed class Trail
                                             : Token.Paw;
                 markers.Add(new Marker(kind, l, next + k * 3));
             }
+            // Keep the water crossing and its approaches open for both routes.
+            float local=(next+20)%800;
+            if(local<96||local>146){
             markers.Add(new Marker(row < 3 ? (Token)(row + 3) : (Token)rng.Next(3, 6), l, next + 20));
             if (pace!=0 && row > (pace==2?2:5) && row % 2 == 0)
                 markers.Add(new Marker(Token.Rock, l == 1 ? 0 : l + 1, next + 20));
+            }
             row++;
             next += pace==0?36:pace==2?30:32;
         }
     }
     public void Tick(float dt)
     {
-        if (dead)
-            return;
+        if(dead||won)return;
+        elapsed+=dt;
+        near=Math.Max(0,near-dt);
+        riverTime+=dt*Swim;
         float advance = Speed * dt;
         // The slight stride lengthening at top speed avoids a rapid double-time gait.
         cycles += advance / (5.12f + Math.Max(0,Speed-11)*.13f);
         distance += advance;
+        if(AdventureDone||Expired){
+            if(AdventureDone)distance=start+800;
+            won=true;
+            paws+=challenge==1?60:20;
+            return;
+        }
         // Critically damped steering integrates consistently at different frame rates.
         float delta = x - target, spring = 29, decay = (float)Math.Exp(-spring * dt);
         float v = velocity + spring * delta;
@@ -155,12 +184,15 @@ public sealed class Trail
         bonus = Math.Max(bonus - dt, 0);
         foreach (var m in markers)
         {
-            if (m.used || m.at > distance + .52f)
+            if (m.used || m.Position(distance) > distance + .52f)
                 continue;
             m.used = true;
             if (Math.Abs(x-m.lane)>(m.IsHazard?.475f:.57f) && !(m.type==Token.Paw&&magnet>0))
             {
                 if(m.type==Token.Paw)chain=0;
+                if(m.IsHazard&&Math.Abs(x-m.lane)<.89f&&near<=0&&protection<=0){
+                    near=.7f;brushes++;paws+=3;
+                }
                 continue;
             }
             switch (m.type)
