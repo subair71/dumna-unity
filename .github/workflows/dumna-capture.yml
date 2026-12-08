@@ -1,0 +1,28 @@
+name: Capture Dumna Play 7 on Android
+on:
+  push:
+    branches: [qa/dumna-play-7-captures]
+    paths: ['capture/**']
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: capture
+      - name: Verify Play-signed input
+        run: |
+          cat capture/part-* > "$RUNNER_TEMP/game.apk"
+          echo "a7f49b38cc93e15fda87daa98e15e2faad6b5e69288d28cda8973d04d9f6cca1  $RUNNER_TEMP/game.apk" | sha256sum -c -
+      - name: Start emulator and save original phone screenshots
+        run: bash capture/run.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dumna-phone
+          path: frames/
+          retention-days: 2
