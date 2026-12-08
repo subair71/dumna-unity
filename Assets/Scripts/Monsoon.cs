@@ -63,6 +63,12 @@ public sealed class Monsoon
         RenderSettings.ambientSkyColor=Color.Lerp(RenderSettings.ambientSkyColor,new Color(.17f,.24f,.41f),twilight);
         RenderSettings.ambientEquatorColor=Color.Lerp(RenderSettings.ambientEquatorColor,new Color(.13f,.16f,.26f),twilight);
         RenderSettings.skybox.SetFloat("_Exposure",1-.82f*twilight);
+        float hollow=Mathf.SmoothStep(0,1,Mathf.InverseLerp(110,81,Mathf.Abs(Mathf.Repeat(d,800)-500)));
+        float bamboo=Mathf.SmoothStep(0,1,Mathf.InverseLerp(110,81,Mathf.Abs(Mathf.Repeat(d,800)-300)));
+        RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,new Color(.14f,.29f,.26f),hollow*.83f);
+        RenderSettings.fogColor=Color.Lerp(RenderSettings.fogColor,new Color(.67f,.76f,.47f),bamboo*.64f);
+        RenderSettings.fogDensity+=.011f*hollow+.006f*bamboo;
+        sun.intensity*=1-.52f*hollow;
         mud.SetFloat("_Smoothness", gloss + .42f * wet);
         if(rain.gameObject.activeSelf!=(wet>.03f))rain.gameObject.SetActive(wet > .03f);
         if (!rain.gameObject.activeSelf)

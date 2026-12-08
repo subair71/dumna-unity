@@ -10,7 +10,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         Run,
         Pause,
         Result,
-        Settings, Den, Rescue, Guide, Camp, Replay
+        Settings, Den, Rescue, Guide, Camp, Replay, Spin, Social
     }
     Mode mode, back;
     Camera eye;
@@ -45,7 +45,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         quality=Clamp(PlayerPrefs.GetInt("quality",SystemInfo.systemMemorySize>=5000?3:1),0,3);
         challenge=Clamp(PlayerPrefs.GetInt("challenge"),0,2);
         haptics=PlayerPrefs.GetInt("haptic",1)==1;
-        StartSync();
+        StartSync();StartServices();
         hints=PlayerPrefs.GetInt("hints",1)==1;
         Quality();
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -76,7 +76,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         trail.Configure(pace,book.levels);
         trail.StartAt(selected);
         trail.challenge=challenge;
-        written=0;wildlife.Reset();
+        unlocked=0;written=0;wildlife.Reset();
         dailyBonus=0;
         streak=0;
         record=false;
@@ -93,12 +93,13 @@ public sealed partial class DumnaGame : MonoBehaviour
         record=Metres>best;
         dailyBonus=book.Complete(trail,Metres,Journal.Today);
         book.Save();
+        LogEvent("run_end",Metres);
         mode = Mode.Result;
         if(complete&&!book.adFree)ads.AfterRun();
     }
     void OnDestroy()
     {
-        StopSync();
+        StopSync();StopServices();if(wheel)Destroy(wheel);
         cat?.Dispose();
         ads.Dispose();
         clouds?.Restore();
@@ -119,8 +120,12 @@ public sealed partial class DumnaGame : MonoBehaviour
     }
     void Pay()
     {
+        if(mode==Mode.Rescue){
+            if(book.FreeLife(trail)){book.Save();LogEvent("rewarded_life",1);Resume();}
+            return;
+        }
         if(doubled||mode!=Mode.Result)return;
-        doubled=true;
+        doubled=true;LogEvent("rewarded_coins",trail.paws);
         book.wallet+=trail.paws;
         book.Save();
     }
@@ -142,6 +147,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     void Resume(){mode=Mode.Run;pad.Clear();resume=1.65f;}
     void Update()
     {
+        PollStore();
         ads.Banner(mode==Mode.Home && !ads.active&&!book.adFree);
         AudioListener.pause=!sound || !focused || ads.active || mode==Mode.Pause || mode==Mode.Settings;
         if(!focused)return;
@@ -161,7 +167,7 @@ public sealed partial class DumnaGame : MonoBehaviour
             else if (mode == Mode.Pause)
                 Resume();
             else if(mode==Mode.Rescue)Finish();
-            else if (mode == Mode.Result||mode==Mode.Den||mode==Mode.Guide||mode==Mode.Camp)
+            else if (mode == Mode.Result||mode==Mode.Den||mode==Mode.Guide||mode==Mode.Camp||mode==Mode.Spin||mode==Mode.Social)
             {
                 ResetTrail();
                 mode = Mode.Home;
@@ -192,12 +198,12 @@ public sealed partial class DumnaGame : MonoBehaviour
             flash=picked?.34f:Max(0,flash-Time.deltaTime);
             lean = Lerp(lean, Clamp(trail.velocity*.13f, -1, 1), 1 - Exp(-18 * Time.deltaTime));
             follow=Lerp(follow,trail.x,1-Exp(-Time.deltaTime*10));
-            Remember();
+            Discover();Remember();
             if(trail.dead||trail.won||trail.impact>previousImpact||previousBrush<trail.brushes)Pulse();
             if(trail.won)Finish();
             else if (trail.dead){
                 if(sound)ambience.Hit();
-                if(!trail.revived&&purse>=25){mode=Mode.Rescue;pad.Clear();}
+                if(!trail.revived){mode=Mode.Rescue;pad.Clear();}
                 else Finish();
             }
         }
@@ -227,7 +233,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         float far = 4.27f + Max(0, .52f - eye.aspect) * 6;
         float bob = steady?0:.013f*Sin(trail.cycles*4*PI)-.068f*trail.impact;
         float camX=Clamp(follow*1.85f,-1.85f,1.85f);
-        // Stay inside the clear road corridor on bends and lift above passed barriers.
+        // Stay inside the clear forest corridor on bends and lift above passed barriers.
         float clearance=0;
         foreach(var m in trail.markers){
             if(!m.IsHazard||Abs(m.lane-follow)>.85f)continue;
@@ -296,18 +302,16 @@ public sealed partial class DumnaGame : MonoBehaviour
             if(ads.native){Text("TEST AD",0,H/2-20,390,40,16,honey);return;}
             float y=H*.5f-155;
             Text("DUMNA    /    DEMO AD",20,y,350,29,13,mint);
-            Text("CITY LIGHTS",15,y+42,360,51,36,white);
-            Text("Chase the sunset through the city.",15,y+93,360,40,15,white);
-            for(int i=0;i<27;i++)
-            {
-                float height=28+Abs(Sin(i*1.37f))*54;
-                Panel(35+i*12,y+227-height,11,height,new Color(.11f,.33f,.29f));
-                for(int j=0;j<height/10-1;j++)if((i+j)%3==1)Panel(38+i*12,y+217-j*10,4,3,honey);
+            Text("FIREFLY GROVE",15,y+42,360,51,36,white);
+            Text("Follow the lights under the canopy.",15,y+93,360,40,15,white);
+            for(int i=0;i<28;i++){
+                float a=Sin(i*8.3f+ads.elapsed)*4;
+                Panel(45+Repeat(i*91,294),y+140+Repeat(i*31,71)+a,4,4,i%3==0?honey:mint);
             }
             float wait=ads.bonus?5:2;
             Panel(35,y+230,320*Clamp01(ads.elapsed/wait),3,honey);
             bool ready=ads.elapsed>=wait;
-            if(Btn(ready?(ads.bonus?"CLAIM DOUBLE PAWS":"CONTINUE"):"DEMO   /   "+CeilToInt(wait-ads.elapsed)+" s",35,y+251,320,52,ready)&&ready)
+            if(Btn(ready?(ads.bonus?(mode==Mode.Rescue?"CLAIM EXTRA LIFE":"CLAIM DOUBLE COINS"):"CONTINUE"):"DEMO   /   "+CeilToInt(wait-ads.elapsed)+" s",35,y+251,320,52,ready)&&ready)
             {if(ads.bonus)Pay();ads.Close();}
             if(Btn(ads.bonus?"SKIP REWARD":"CLOSE",105,y+316,180,46))ads.Close();
             return;
@@ -317,6 +321,8 @@ public sealed partial class DumnaGame : MonoBehaviour
             if(Btn("SKIP",125,H-80,140,49))playback=tick;
             return;
         }
+        if(mode==Mode.Spin){SpinMenu(H);return;}
+        if(mode==Mode.Social){SocialMenu(H);return;}
         if(mode==Mode.Camp){Camp(H);return;}
         if(mode==Mode.Den){DenMenu(H);return;}
         if(mode==Mode.Guide){GuideMenu(H);return;}
@@ -332,11 +338,12 @@ public sealed partial class DumnaGame : MonoBehaviour
             GUI.DrawTexture(new Rect(-400,-80,1190,287),fade);
             Text("D U M N A",13,27,364,68,50,honey);
             Text("R I S E   O F   T H E   W I L D",10,91,370,26,14,white);
-            if(Btn("DEN",26,124,92,42)){page=0;book.Date(Journal.Today);mode=Mode.Den;}
-            if(Btn("CAMP  "+(book.gift<Journal.Today||book.boxes>0?"+":""),124,124,125,42,true)){
+            if(Btn("DEN",24,124,76,42)){page=0;book.Date(Journal.Today);mode=Mode.Den;}
+            if(Btn("CAMP  "+(book.gift<Journal.Today||book.boxes>0?"+":""),106,124,95,42,true)){
                 notice="";section=0;book.Date(Journal.Today);book.Week(book.day);mode=Mode.Camp;
             }
-            if(Btn("GUIDE",255,124,108,42))mode=Mode.Guide;
+            if(Btn(book.spinDay<Journal.Today?"SPIN +":"SPIN",207,124,76,42))mode=Mode.Spin;
+            if(Btn("GUIDE",289,124,77,42))mode=Mode.Guide;
             float y=H-313;
             Panel(17,y,356,229,night);
             if(Btn(Trail.Modes[challenge]+"  >",30,y+86,162,41)){
@@ -345,17 +352,21 @@ public sealed partial class DumnaGame : MonoBehaviour
             if(Btn(Journal.Pace[pace]+"  >",198,y+86,162,41)){
                 pace=(pace+1)%3;PlayerPrefs.SetInt("pace",pace);PlayerPrefs.Save();ResetTrail();
             }
-            Text("BEST   "+best+" m         /         "+purse+" PAWS",24,y+4,342,30,13,mint);
+            Text("BEST   "+best+" m         /         "+purse+" COINS",24,y+4,342,30,13,mint);
             if(Btn("<",30,y+37,46,42)) {selected=(selected+3)%4;ResetTrail();}
             Text(Trail.Areas[selected],76,y+37,238,42,16,white);
             if(Btn(">",314,y+37,46,42)){selected=(selected+1)%4;ResetTrail();}
-            if(Btn("START RUN",30,y+135,216,55,true)){ResetTrail();mode=Mode.Run;ads.Banner(false);}
+            bool accessible=book.Open(selected);
+            if(Btn(accessible?"START RUN":"UNLOCK  /  "+Journal.Entry[selected]+" COINS",30,y+135,216,55,accessible||purse>=Journal.Entry[selected])){
+                if(accessible){ResetTrail();mode=Mode.Run;ads.Banner(false);LogEvent("run_start",selected);}
+                else if(book.Unlock(selected,false)){book.Save();LogEvent("map_unlock",selected);}
+            }
             if(Btn("SETTINGS",253,y+135,107,55)){back=mode;mode=Mode.Settings;}
-            Text(challenge==0?"Swipe to steer, jump or duck":challenge==1?"Finish 800 m for 60 extra paws":"Survive 60 seconds for 20 extra paws",20,y+192,350,32,12,white);
+            Text(!accessible?"Reach this jungle during a run to unlock it free":challenge==0?"Swipe to steer, jump or duck":challenge==1?"Finish 800 m for 60 extra coins":"Survive 60 seconds for 20 extra coins",20,y+192,350,32,12,white);
             if(!ads.online&&!book.adFree){
                 Panel(35,H-69,320,50,dark);
                 Text("DEMO AD",40,H-64,84,40,12,honey);
-                Text("Discover all four trails in Dumna",123,H-64,229,40,13,white);
+                Text("Explore four wild jungles",123,H-64,229,40,13,white);
             }
         }
         else if(mode==Mode.Run)
@@ -363,7 +374,7 @@ public sealed partial class DumnaGame : MonoBehaviour
             Panel(15,12,296,64,night);
             Text(Metres+" m",26,10,150,44,25,white,TextAnchor.MiddleLeft);
             Text(Trail.Areas[trail.zone],27,47,164,20,12,mint,TextAnchor.MiddleLeft);
-            Text(trail.paws+" PAWS",172,16,124,49,flash>0?21:16,honey,TextAnchor.MiddleRight);
+            Text(trail.paws+" COINS",172,16,124,49,flash>0?21:16,honey,TextAnchor.MiddleRight);
             Panel(22,71,282*Repeat(trail.distance/200,1),3,honey);
             if(Btn("II",318,12,56,64)){mode=Mode.Pause;pad.Clear();}
             if(resume>0){Panel(123,H/2-47,144,94,night);Text(CeilToInt(resume).ToString(),123,H/2-47,144,94,48,honey);return;}
@@ -392,16 +403,16 @@ public sealed partial class DumnaGame : MonoBehaviour
             bool end=mode==Mode.Result;
             Panel(20,y,350,370,dark);
             Text(end?(trail.won?"COMPLETE":record?"NEW BEST":"TRAIL ENDED"):"PAUSED",26,y+12,338,53,29,honey);
-            Text(Metres+" m     /     "+trail.paws*(doubled?2:1)+" PAWS",32,y+66,326,36,20,white);
-            Text(end?(trail.won?(challenge==1?"800 m   /   +60 paws":"60 seconds   /   +20 paws"):CrashTip()):Trail.Areas[trail.zone],28,y+100,334,24,14,mint);
-            Text(dailyBonus>0?"GOAL BONUS  +"+dailyBonus+" PAWS":Journal.Pace[pace]+"    /    BEST CHAIN  "+trail.peak,28,y+121,334,22,12,honey);
+            Text(Metres+" m     /     "+trail.paws*(doubled?2:1)+" COINS",32,y+66,326,36,20,white);
+            Text(end?(trail.won?(challenge==1?"800 m   /   +60 coins":"60 seconds   /   +20 coins"):CrashTip()):Trail.Areas[trail.zone],28,y+100,334,24,14,mint);
+            Text(dailyBonus>0?"GOAL BONUS  +"+dailyBonus+" COINS":Journal.Pace[pace]+"    /    BEST CHAIN  "+trail.peak,28,y+121,334,22,12,honey);
             if(Btn(end?"RUN AGAIN":"RESUME",39,y+147,312,55,true))
             {
-                if(end){ResetTrail();mode=Mode.Run;}else Resume();
+                if(end){ResetTrail();mode=Mode.Run;LogEvent("run_start",selected);}else Resume();
             }
             if(end&&!doubled&&trail.paws>0){
-                if(Btn("WATCH DEMO AD   /   DOUBLE PAWS",39,y+213,312,55))ads.Begin(true);
-            }else Text(doubled?"DOUBLE PAWS CLAIMED":"BEST   "+best+" m",38,y+213,314,55,15,honey);
+                if(Btn("WATCH DEMO AD   /   DOUBLE COINS",39,y+213,312,55))ads.Begin(true);
+            }else Text(doubled?"DOUBLE COINS CLAIMED":"BEST   "+best+" m",38,y+213,314,55,15,honey);
             if(end&&trail.dead&&written>=2){
                 if(Btn("REPLAY",39,y+279,151,54))Replay();
             }else if(Btn("SETTINGS",39,y+279,151,54)){back=mode;mode=Mode.Settings;}

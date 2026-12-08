@@ -34,6 +34,7 @@ sealed class Wildlife
     }
     readonly Batch black=new Batch("Swifts and tracks","Silt",900),white=new Batch("River spray","Rain",160);
     readonly Vector3[] prints=new Vector3[16], axes=new Vector3[16];
+    readonly Batch flies=new Batch("Fireflies","Glow",120);
     int stamp,last;
     public void Reset(){last=stamp=0;}
     void Pad(Vector3 p,Vector3 f,Vector3 r){
@@ -45,7 +46,7 @@ sealed class Wildlife
     public void Draw(Trail run,Bengal cat,float t,bool active,bool detail){
         float d=run.distance;
         int beat=Gallop.Beat(run.cycles);
-        if(active&&beat!=last&&run.air<=0&&run.zone==0&&!Trail.Ford(d)){
+        if(active&&beat!=last&&run.air<=0&&run.zone!=2&&!Trail.Ford(d)){
             int j=stamp++%16;
             var p=cat.Paw(beat);
             var forward=Forest.Heading(d)*Vector3.forward;
@@ -77,7 +78,14 @@ sealed class Wildlife
             p.y+=.03f+run.Swim*Sin(PI*a)*(.1f+.025f*(i%8));
             white.Tri(p,p+Vector3.up*(.045f*(1-a)),p+Vector3.right*.035f);
         }
-        black.Commit();white.Commit();
+        if(detail&&run.zone==3)for(int i=0;i<52;i++){
+            float z=Floor(d/30)*30+i*.57f;
+            if(z<d-3)z+=30;
+            var a=Forest.Point(z,(i%2==0?-1:1)*(3+.94f*Sin(i*7.2f+t)))+Vector3.up*(1.6f+1.18f*Cos(i*1.4f+t*.96f));
+            var v=Forest.Heading(z)*Vector3.right*(.024f+.019f*Sin(i*6.72f+t*3));
+            flies.Tri(a-v,a+Vector3.up*.045f,a+v);
+        }
+        flies.Commit();black.Commit();white.Commit();
     }
 }
 }

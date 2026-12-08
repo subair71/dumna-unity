@@ -11,3 +11,7 @@ node_modules/
 *.keystore
 *.jks
 .vs/
+
+Native/google-services.json
+*.sqlite
+__pycache__/

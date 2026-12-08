@@ -118,19 +118,32 @@ public static class RaceChecks
             Check(mode==1?trip.distance==800:trip.elapsed>=60&&trip.elapsed<60.02f,"finish condition");
             int bank=trip.paws;trip.Tick(.1f);Check(trip.paws==bank,"single finish");
         }
-        var traffic=new Marker(Token.Rock,0,650);
-        Check(traffic.Position(640)<traffic.Position(645)&&traffic.Position(650)==650,"moving van");
         for(int i=-40;i<3200;i++){
             float d=i*.5f;
             float step=UnityEngine.Vector3.Distance(Forest.Line(d),Forest.Line(d+.5f));
-            Check(step>.491f&&step<.56f,"continuous road at "+d);
+            Check(step>.491f&&step<.56f,"continuous trail at "+d);
         }
         var zero=Forest.Heading(20)*UnityEngine.Vector3.forward;
         var turn=Forest.Heading(90)*UnityEngine.Vector3.forward;
         Check(UnityEngine.Mathf.Abs(UnityEngine.Vector3.Dot(zero,turn))<.05f,"quarter bend");
         var clone=UnityEngine.JsonUtility.FromJson<Journal>(UnityEngine.JsonUtility.ToJson(season));
         Check(clone.Valid()&&clone.wallet==season.wallet&&clone.starter,"sync round trip");
-        UnityEngine.Debug.Log("DUMNA VALLEY PASS: road continuity, bend, water, challenges, traffic, daily, weekly, chest and sync");
+        var wild=new Journal();
+        Check(wild.Open(0)&&!wild.Open(1)&&!wild.Unlock(1,false),"locked starting areas");
+        Check(wild.Unlock(1,true)&&!wild.Unlock(1,false)&&wild.wallet==0,"exploration unlock");
+        wild.wallet=Journal.Entry[2];
+        Check(wild.Unlock(2,false)&&!wild.Unlock(2,false)&&wild.wallet==0,"coin unlock");
+        Check(wild.Spin(2000,7)==75&&wild.Spin(2000,0)==0&&wild.Spin(1999,0)==0&&wild.wallet==75,"one daily spin");
+        Check(wild.Spin(2001,1)==20&&wild.wallet==95,"next daily spin");
+        Check(wild.CreditInvites(1)==50&&wild.CreditInvites(1)==0&&wild.CreditInvites(2)==50,"referral ledger");
+        var revive=Hit(Token.Rock);revive.Tick(.1f);
+        Check(wild.FreeLife(revive)&&revive.protection==3&&!revive.dead&&wild.wallet==195,"earned life");
+        revive.dead=true;
+        Check(!wild.FreeLife(revive)&&!wild.Rescue(revive),"one life limit");
+        var packed=UnityEngine.JsonUtility.FromJson<Journal>(UnityEngine.JsonUtility.ToJson(wild));
+        Check(packed.Open(2)&&packed.spinDay==2001&&packed.wallet==195&&packed.referralTotal==2,"jungle progress roundtrip");
+        UnityEngine.Debug.Log("DUMNA JUNGLE PASS: locked maps, discovery, coin unlock, daily spin, referral totals, rewarded life and save");
+        UnityEngine.Debug.Log("DUMNA VALLEY PASS: trail continuity, bend, water, challenges, forest, daily, weekly, chest and sync");
         UnityEngine.Debug.Log("DUMNA DEN PASS: three paces, clear routes, missions, streak, magnet, rescue, upgrades and coats");
         UnityEngine.Debug.Log("DUMNA CHECKS PASSED: controls, collision, rewards and four districts at 30/60/90/120 fps");
     }

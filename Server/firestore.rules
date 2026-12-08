@@ -1,0 +1,37 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function me() { return request.auth.uid[0:10].upper(); }
+    function user() { return request.auth != null; }
+    function player(id) { return /databases/$(database)/documents/runners/$(id); }
+    function ticket() { return /databases/$(database)/documents/claims/$(request.auth.uid); }
+    function fresh() { return !exists(ticket()) && existsAfter(ticket()); }
+    function valid() {
+      let data = request.resource.data;
+      return data.keys().hasOnly(['uid','best','gifts']) && data.best is int && data.best >= 0
+        && data.best <= 1000000 && data.gifts is int && data.gifts >= 0 && data.gifts <= 100000;
+    }
+    match /runners/{id} {
+      allow get: if user();
+      allow list: if user() && request.query.limit <= 10;
+      allow create: if user() && id == me() && valid() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.gifts == 0;
+      allow update: if user() && valid() && request.resource.data.uid == resource.data.uid
+        && ((id == me() && resource.data.uid == request.auth.uid && request.resource.data.best >= resource.data.best
+          && (request.resource.data.gifts == resource.data.gifts
+          || (fresh() && request.resource.data.gifts == resource.data.gifts + 1)))
+        || (id != me() && fresh() && getAfter(ticket()).data.inviter == id
+          && request.resource.data.gifts == resource.data.gifts + 1
+          && request.resource.data.best == resource.data.best));
+    }
+    match /claims/{uid} {
+      allow get: if user() && request.auth.uid == uid;
+      allow create: if user() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['inviter'])
+        && request.resource.data.inviter.matches('^[A-Z0-9]{10}$') && request.resource.data.inviter != me()
+        && get(player(me())).data.uid == uid && get(player(me())).data.best >= 100
+        && get(player(request.resource.data.inviter)).data.best >= 100
+        && getAfter(player(me())).data.gifts == get(player(me())).data.gifts + 1
+        && getAfter(player(request.resource.data.inviter)).data.gifts == get(player(request.resource.data.inviter)).data.gifts + 1;
+    }
+  }
+}

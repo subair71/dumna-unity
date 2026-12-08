@@ -6,7 +6,7 @@ namespace Dumna
 {
 sealed class Atmosphere
 {
-    readonly AudioSource wind, ground, effects, stream, traffic, breath;
+    readonly AudioSource wind, ground, effects, stream, canopy, breath;
     readonly AudioClip growl;
     readonly MotionBlur blur;
     AudioSource Source(string name,float range){
@@ -81,16 +81,16 @@ sealed class Atmosphere
         wind=eye.gameObject.AddComponent<AudioSource>();
         ground=eye.gameObject.AddComponent<AudioSource>();
         effects=eye.gameObject.AddComponent<AudioSource>();
-        stream=Source("River",55);traffic=Source("Street",42);breath=Source("Breath",10);
+        stream=Source("River",55);canopy=Source("Canopy",42);breath=Source("Breath",10);
         stream.clip=Noise("Current",4,.56f,0);
-        traffic.clip=Noise("Road noise",5,.029f,0);
+        canopy.clip=Noise("Leaves in wind",5,.029f,0);
         breath.clip=Noise("Breathing",1.12f,.3f,0);
-        stream.Play();traffic.Play();breath.Play();
+        stream.Play();canopy.Play();breath.Play();
         growl=Growl();
         wind.clip=Noise("Wind through leaves",6,.054f,0);
         wind.volume=0;wind.loop=true;wind.Play();
         dirt=Noise("Paw on soil",.145f,.087f,3);
-        hard=Noise("Paw on road",.095f,.39f,3.7f);
+        hard=Noise("Paw on stone",.095f,.39f,3.7f);
         splash=Noise("Wet gravel",.24f,.71f,3);
         rustle=Noise("Brush",.32f,.47f,2.4f);
         crash=Noise("Impact",.54f,.14f,3);
@@ -102,11 +102,8 @@ sealed class Atmosphere
         float d=run.distance, ford=Floor(d/800)*800+112;
         stream.transform.position=Forest.Point(ford,7);
         stream.volume=sound?.62f*Clamp01(1-Abs(d-ford)/44):0;
-        traffic.volume=sound&&run.zone>=2?.24f:0;
-        traffic.transform.position=Forest.Point(d+7,3.5f);
-        foreach(var m in run.markers)if(m.Moving&&!m.used){
-            traffic.transform.position=Forest.Point(m.Position(d),m.lane*1.85f);break;
-        }
+        canopy.volume=sound&&run.zone>=2?.24f:0;
+        canopy.transform.position=Forest.Point(d+7,3.5f);
         breath.transform.position=Forest.Point(d,run.x*1.85f)+Vector3.up;
         breath.volume=sound&&inRun?.135f:0;breath.pitch=.84f+run.Speed*.025f;
         eye.allowHDR=ultra;
@@ -123,7 +120,7 @@ sealed class Atmosphere
         if((step!=next && run.air==0)||landing)
         {
             ground.pitch=.85f+(float)rng.NextDouble()*.27f;
-            ground.PlayOneShot(run.zone==0?dirt:hard,landing?.92f:(next%2==0?.41f:.55f));
+            ground.PlayOneShot(run.zone==2||Trail.Ford(d)?hard:dirt,landing?.92f:(next%2==0?.41f:.55f));
             wet=Max(wet,run.Swim);
             if(wet>.26f)ground.PlayOneShot(splash,wet*.42f);
         }

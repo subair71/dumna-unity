@@ -99,6 +99,7 @@ public sealed partial class DumnaGame
 public sealed partial class Journal
 {
     public bool Valid(){
+        if(spinSlot<0||spinSlot>7||spinDay>Today+1||maps<0||maps>15||referralTotal<0||referralTotal>100000)return false;
         if(wallet<0||wallet>100000000||metres<0||metres>1000000000||longest<0||longest>metres||
            outfit<0||outfit>2||owned<1||owned>7||day>Today+1||gift>Today+1||boxes<0||boxes>1000000||
            levels==null||levels.Length!=3||records==null||records.Length!=3||progress==null||progress.Length!=3)return false;

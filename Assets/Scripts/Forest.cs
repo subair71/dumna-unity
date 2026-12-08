@@ -54,7 +54,7 @@ public sealed partial class Forest
         public Surface(string name, Transform parent)
         {
             mesh.MarkDynamic();
-            needsTangents=name=="Trail"||name=="Wood"||name=="Stone"||name=="Asphalt";
+            needsTangents=name=="Trail"||name=="Wood"||name=="Stone";
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -96,7 +96,7 @@ public sealed partial class Forest
     sealed partial class Segment
     {
         public int index = int.MinValue;
-        readonly Surface road, earth, wood, leaves, fern, stone;
+        readonly Surface floor, earth, wood, leaves, fern, stone;
         System.Random rnd;
         float R(float a, float b) => Lerp(a, b, (float)rnd.NextDouble());
         static Vector3 Dir(float a) => new Vector3(Cos(a), 0, Sin(a));
@@ -106,15 +106,13 @@ public sealed partial class Forest
             var t = new GameObject("Shola canopy").transform;
             water=new Surface("River",t);
             grass=new Surface("Rice",t);
-            road = new Surface("Trail", t);
+            floor = new Surface("Trail", t);
             earth = new Surface("Earth", t);
             wood = new Surface("Wood", t);
             leaves = new Surface("Leaves", t);
             fern = new Surface("Fern", t);
             stone = new Surface("Stone", t);
-            asphalt=new Surface("Asphalt",t); plaster=new Surface("Plaster",t);
-            ivory=new Surface("Ivory",t); tile=new Surface("Tile",t); glass=new Surface("Glass",t);
-            teal=new Surface("Teal",t); iron=new Surface("Iron",t); lamp=new Surface("Light",t);
+            cane=new Surface("Cane",t);mosshill=new Surface("Moss",t);glow=new Surface("Glow",t);
         }
         void Limb(Vector3 a, Vector3 b, float r, float top, int sides)
         {
@@ -182,51 +180,60 @@ public sealed partial class Forest
             int z0 = id * Length;
             int area=Max(0,z0)/200%4;
             if(Trail.Ford(z0)){Crossing(z0);Flush();return;}
-            if(area!=0) Streets(area,z0);
-            if(area==1)Paddy(z0);
-            if(area<=1)Ridge(z0);
-            Vector3 Bank(float z, int s, float x) =>
-                Point(z, x * s) + U * ((area==0?1:0)*(x - 3.05f) * (.22f + .15f * Sin(.21f * z + s)));
-            for (int k = 0; k < Length; k++)
-            {
-                float a = z0 + k, b = a + 1;
-                if(area>0) Pave(a,b); else (a%800>=160&&a%800<180?stone:road).Face(Point(a, -3.06f), Point(b, -3.06f), Point(b, 3.06f), Point(a, 3.06f), 0, a / 6, 1,
-                          b / 6);
-                for (int s = -1; s <= 1; s += 2)
-                {
-                    float l = s < 0 ? 21 : 3.05f, r = s < 0 ? 3.05f : 21;
-                    earth.Face(Bank(a, s, l), Bank(b, s, l), Bank(b, s, r), Bank(a, s, r), 0, a / 4, 4.5f, b / 4);
+            if(area==2)Grotto(z0);
+            Ridge(z0);
+            float Edge(float z,int side)=>2.98f+.32f*Sin(z*.45f+side)+.18f*Sin(z*1.24f-side);
+            Vector3 Bank(float z,int side,float x)=>Point(z,x*side)+U*(Max(0,x-Edge(z,side))*(.23f+.14f*Sin(z*.21f+side)));
+            for(int k=0;k<Length;k++){
+                float a=z0+k,b=a+1;
+                float al=Edge(a,-1),ar=Edge(a,1),bl=Edge(b,-1),br=Edge(b,1);
+                var surface=area==2?mosshill:area==1?earth:area==3?grass:floor;
+                if(a%800>=160&&a%800<180)surface=stone;
+                surface.Face(Point(a,-al),Point(b,-bl),Point(b,br),Point(a,ar),0,a/5,1,b/5);
+                foreach(int s in sides){
+                    float x=Edge(a,s),y=Edge(b,s);
+                    if(s<0)earth.Face(Bank(a,s,21),Bank(b,s,21),Bank(b,s,y),Bank(a,s,x),0,a/5,4,b/5);
+                    else earth.Face(Bank(a,s,x),Bank(b,s,y),Bank(b,s,21),Bank(a,s,21),0,a/5,4,b/5);
                 }
             }
-            for (int s = -1; s <= 1; s += 2)
-            {
-                for (int k = 0; k < (area==0?(dense?13:8):area==1?(dense?5:3):2); k++)
-                {
-                    float z = z0 + R(0, 20), x = k < 6 ? R(4.4f, 7.9f) : R(8, 17);
-                    if(area!=0) { x=k==0?4.47f:R(13,18); if(k==0)z=z0+10; }
-                    Tree(Bank(z, s, x), R(6.6f, 12.8f));
+            foreach(int s in sides){
+                int count=area==2?4:area==1?7:area==3?9:13;
+                if(!dense)count=(count+1)/2;
+                for(int k=0;k<count;k++){
+                    float z=z0+R(0,20),x=k%2==0?R(4.95f,7.8f):R(8.5f,17);
+                    var p=Bank(z,s,x);
+                    if(area==1)Bamboo(p,s);
+                    else if(area==3)Fig(p,R(10,16));
+                    else Tree(p,R(6.7f,13));
                 }
-                for (int k = 0; k < (area==0?(dense?44:22):area==1?(dense?11:6):0); k++)
-                {
-                    float z = z0 + R(0, 20), x = R(3.09f, 6.1f);
-                    if(area==1)x=R(4.1f,5.15f);
-                    Plant(Bank(z, s, x), R(.44f, 1.45f));
-                    if (k % 3 == 0)
-                        Rock(Bank(z, s, x) - U * .09f, R(.21f, .88f));
+                for(int k=0;k<(dense?37:18);k++){
+                    float z=z0+R(0,20),x=R(2.96f,6.18f);
+                    var p=Bank(z,s,x);
+                    Plant(p,R(.36f,1.29f));
+                    if(k%4==0)Rock(p-U*.13f,Min(x-2.67f,R(.25f,.93f)));
+                    if(area==3&&k%5==0)Mushrooms(p);
+                }
+                if(area!=2){
+                    Basis(z0+9);
+                    var high=P(s*3.8f,6.6f,0);
+                    Limb(P(s*6.7f,4.1f,0),high,.21f,.1f,7);
+                    for(int k=0;k<5;k++){
+                        var a=high+forward*(k*.16f);
+                        Limb(a,a-U*R(1,4.1f),.037f,.011f,4);
+                    }
                 }
             }
             Flush();
         }
         void Flush(){
             water.Commit();grass.Commit();
-            road.Commit();
+            floor.Commit();
             earth.Commit();
             wood.Commit();
             leaves.Commit();
             fern.Commit();
             stone.Commit();
-            asphalt.Commit(); plaster.Commit(); ivory.Commit(); tile.Commit(); glass.Commit();
-            teal.Commit(); iron.Commit(); lamp.Commit();
+            cane.Commit();mosshill.Commit();glow.Commit();
         }
     }
 }

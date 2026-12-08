@@ -10,11 +10,11 @@ namespace Dumna
         public int[] progress = new int[3], levels = new int[3], records = new int[3];
         public static readonly string[] Names={"Bengal","White tiger","Golden tiger"};
         public static readonly int[] Prices={0,120,220};
-        public static readonly string[] Skills={"Shield","Paw magnet","Double paws"};
+        public static readonly string[] Skills={"Shield","Coin magnet","Double coins"};
         public static readonly string[] Pace={"RELAXED","CLASSIC","SPRINT"};
         public static readonly int[] Prize={20,25,30};
         public int Goal(int i) => i==0?300+50*(day%4):i==1?25+5*(day%3):3+day%3;
-        public string Mission(int i) => i==0?"Run "+Goal(i)+" m":i==1?"Collect "+Goal(i)+" paw tokens":"Use "+Goal(i)+" power-ups";
+        public string Mission(int i) => i==0?"Run "+Goal(i)+" m":i==1?"Collect "+Goal(i)+" coins":"Use "+Goal(i)+" power-ups";
         public static int Today => (int)(DateTime.UtcNow.Date-new DateTime(2020,1,1)).TotalDays;
         public void Date(int value)
         {
@@ -38,6 +38,9 @@ namespace Dumna
             }
             records[1]=Math.Max(records[1],Get("record"));
             longest=Math.Max(records[0],Math.Max(records[1],records[2]));
+            maps=(Get("maps")&15)|1;
+            spinDay=Get("spinDay");spinSlot=Math.Min(7,Get("spinSlot"));
+            referralTotal=Get("referralTotal");
             Date(Today);LoadSeason();
         }
         public void Save()
@@ -49,6 +52,7 @@ namespace Dumna
             for(int i=0;i<3;i++){
                 Put("mission"+i,progress[i]);Put("skill"+i,levels[i]);Put("paceBest"+i,records[i]);
             }
+            Put("maps",maps);Put("spinDay",spinDay);Put("spinSlot",spinSlot);Put("referralTotal",referralTotal);
             SaveSeason();PlayerPrefs.Save();
         }
         public int Cost(int i)=>40*(levels[i]+1);

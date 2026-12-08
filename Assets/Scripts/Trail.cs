@@ -19,9 +19,7 @@ public sealed class Marker
     public readonly int lane;
     public readonly float at;
     public bool used;
-    // A van pulls away as the runner approaches. Visuals and collision use the same coordinate.
-    public bool Moving=>District>=2&&type==Token.Rock;
-    public float Position(float distance)=>Moving?at-Math.Min(12,Math.Max(0,at-distance)*.29f):at;
+    public float Position(float distance)=>at;
     public bool IsHazard => type==Token.Log||type==Token.Rock||type==Token.Arch;
     public int District => (int)(at/200)%4;
     public Marker(Token t, int l, float z)
@@ -79,7 +77,7 @@ public sealed class Trail
     bool quickDuck;
     public Token crash;
     public int zone => ((int)distance / 200) % 4;
-    public static readonly string[] Areas = { "SHOLA FOREST", "HILL VILLAGE", "MARKET ROAD", "CITY LIGHTS" };
+    public static readonly string[] Areas = { "SHOLA FALLS", "BAMBOO HOLLOW", "MOSS CAVERNS", "FIREFLY GROVE" };
     float start;
     public float Speed=>RunSpeed*(1-.42f*Swim-.12f*Climb);
     public void StartAt(int area)
