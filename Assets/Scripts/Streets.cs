@@ -75,7 +75,7 @@ public sealed partial class Forest
                 Limb(a-U*.06f,b,.021f,.012f,4);
                 float size=R(.07f,.135f);
                 for(int j=0;j<6;j++){
-                    var v=b+Dir(j*PI/3)*size,w=b+Dir((j+1)*PI/3)*size;
+                    Vector3 v=b+Dir(j*PI/3)*size,w=b+Dir((j+1)*PI/3)*size;
                     glow.Face(v,b+U*.06f,b+U*.06f,w);
                 }
             }
