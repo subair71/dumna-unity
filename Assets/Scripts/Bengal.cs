@@ -11,8 +11,17 @@ public sealed class Bengal
     readonly float[,] lift;
     readonly int frames;
     readonly Vector3[] rest;
-    readonly Gallop gait;
+    readonly Gallop gait, sprint;
     SkinnedMeshRenderer coat;
+    readonly Material[] pigment=new Material[2];
+    public void SetCoat(int type)
+    {
+        foreach(var m in pigment)if(m)m.SetFloat("_Variant",type);
+    }
+    public void Dispose()
+    {
+        foreach(var m in pigment)if(m)UnityEngine.Object.Destroy(m);
+    }
     public bool Fur
     {
         set => coat.enabled = value;
@@ -22,6 +31,7 @@ public sealed class Bengal
     {
         root = new GameObject("Bengal • player").transform;
         gait = new Gallop(Resources.Load<TextAsset>("Gallop").text);
+        sprint = new Gallop(Resources.Load<TextAsset>("Sprint").text);
         body = new GameObject("Stride").transform;
         body.SetParent(root, false);
         var data = Resources.Load<TextAsset>("Wild/Bengal");
@@ -80,6 +90,12 @@ public sealed class Bengal
                 r.rootBone = bone[0];
                 r.localBounds = new Bounds(Vector3.zero, new Vector3(5, 4, 3));
                 r.sharedMaterial = Resources.Load<Material>("Art/Skin" + slot);
+                if(slot==1||slot==7)
+                {
+                    var pigmentLayer=new Material(r.sharedMaterial);
+                    r.sharedMaterial=pigmentLayer;
+                    pigment[slot==1?0:1]=pigmentLayer;
+                }
                 if (slot == 7)
                 {
                     coat = r;
@@ -100,7 +116,7 @@ public sealed class Bengal
         }
         Resources.UnloadAsset(data);
     }
-    public void Pose(float cycles, float rise, float slide, float lean, float impact, float idle, float time)
+    public void Pose(float cycles, float rise, float slide, float lean, float impact, float idle, float time,float speed)
     {
         float t = Mathf.Repeat(cycles, 2) * frames * .5f;
         int f = (int)t % frames, g = (f + 1) % frames;
@@ -112,9 +128,15 @@ public sealed class Bengal
         body.localPosition=Vector3.up*(Y(1)*rise + Y(2)*slide + .004f);
         body.localScale = new Vector3(1 + .015f * impact, 1 - .25f * slide - .048f * impact, 1);
         body.localRotation = Quaternion.Euler(0, -90 + lean * 10, 0);
+        float stride=Mathf.InverseLerp(11,24,speed);
         for(int i=0;i<bone.Length;i++)
         {
             gait.Sample(cycles,i,out var p,out var q);
+            if(stride>0){
+                sprint.Sample(cycles,i,out var reach,out var swing);
+                p=Vector3.Lerp(p,reach,stride);
+                q=Quaternion.Slerp(q,swing,stride);
+            }
             float mix = Mathf.Max(idle,action);
             bone[i].localPosition=Vector3.Lerp(p,rest[i],mix);
             if (rise>0) q=Quaternion.Slerp(q,Q(1,i),rise);

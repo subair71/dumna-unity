@@ -4,6 +4,7 @@ Shader "Dumna/BengalCoat"
     {
         _BaseMap("Pigment",2D)="white"{}
         _BaseColor("Tint",Color)=(1,1,1,1)
+        _Variant("Coat",Float)=0
         _Cull("Cull",Float)=2
         _Fibre("Guard hairs",Float)=0
         _Cutoff("Cutoff",Float)=0.5
@@ -30,7 +31,7 @@ Shader "Dumna/BengalCoat"
             CBUFFER_START(UnityPerMaterial)
             float4 _BaseColor;
             float4 _BaseMap_ST;
-            float _Cull, _Fibre, _Cutoff;
+            float _Variant, _Cull, _Fibre, _Cutoff;
             CBUFFER_END
             struct InputDataCat {float4 vertex:POSITION; float3 n:NORMAL; float2 uv:TEXCOORD0; float3 bind:TEXCOORD2;};
             struct Interpolated {float4 clipPos:SV_POSITION; float3 world:TEXCOORD0; half3 n:TEXCOORD1; float2 uv:TEXCOORD2; float3 bind:TEXCOORD3; half fog:TEXCOORD4;};
@@ -68,6 +69,10 @@ Shader "Dumna/BengalCoat"
                 half3 albedo=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv+float2(grain,fine)*.0011).rgb;
                 half amber=saturate((albedo.r-albedo.b)*2.8);
                 albedo*=lerp(half3(.96,.99,1.),half3(.82,.65,.48),amber);
+                if(_Variant>.5 && _Variant<1.5)
+                    albedo=lerp(albedo,half3(.83,.84,.8)*(.5+.55*albedo.r),amber);
+                else if(_Variant>1.5)
+                    albedo=lerp(albedo,half3(1.,.6,.205)*(.51+.56*albedo.r),amber);
                 float eyeMask=smoothstep(1.01,1.085,p.x);
                 float2 eye=float2(p.z-.117,p.y-1.109);
                 float brow=spotCat((eye-float2(.012,.031))/float2(.047,.016))*eyeMask;

@@ -58,7 +58,7 @@ class Checks
             for (int i = 0; i < 6000; i++)
             {
                 if (i % 60 == 0)
-                    foreach (var group in run.markers.Where(m => (int)m.type >= 3).GroupBy(m => m.at))
+                    foreach (var group in run.markers.Where(m => m.IsHazard).GroupBy(m => m.at))
                         Require(group.Select(m => m.lane).Distinct().Count() < 3, "blocked row");
                 run.shield = 2;
                 run.Tick(1f / 60);

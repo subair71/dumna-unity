@@ -19,14 +19,14 @@ public sealed partial class Forest
             sections[i] = new Segment();
         Update(0);
     }
-    public void Update(float d)
+    public void Update(float d,bool dense=true)
     {
         int start = FloorToInt(d / Length) - 1;
         for (int i = start; i < start + Count; i++)
         {
             var s = sections[(i + Count) % Count];
-            if (i != s.index)
-                s.Populate(i);
+            if (i != s.index || dense!=s.dense)
+                s.Populate(i,dense);
         }
     }
     sealed class Surface
@@ -35,8 +35,11 @@ public sealed partial class Forest
         readonly List<Vector2> uv = new List<Vector2>();
         readonly List<int> indices = new List<int>();
         readonly Mesh mesh = new Mesh();
+        readonly bool needsTangents;
         public Surface(string name, Transform parent)
         {
+            mesh.MarkDynamic();
+            needsTangents=name=="Trail"||name=="Wood"||name=="Stone"||name=="Asphalt";
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -69,8 +72,7 @@ public sealed partial class Forest
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(indices, 0);
             mesh.RecalculateNormals();
-            mesh.RecalculateTangents();
-            mesh.RecalculateBounds();
+            if(needsTangents)mesh.RecalculateTangents();
             v.Clear();
             indices.Clear();
             uv.Clear();
@@ -154,8 +156,10 @@ public sealed partial class Forest
                 stone.Face(t + a * .54f, t + U * .14f, t + U * .14f, t + b * .54f);
             }
         }
-        public void Populate(int id)
+        public bool dense;
+        public void Populate(int id,bool detail)
         {
+            dense=detail;
             index = id;
             rnd = new System.Random(unchecked(id * 7919 + 311));
             int z0 = id * Length;
@@ -176,13 +180,13 @@ public sealed partial class Forest
             }
             for (int s = -1; s <= 1; s += 2)
             {
-                for (int k = 0; k < (area==0?13:area==1?5:2); k++)
+                for (int k = 0; k < (area==0?(dense?13:8):area==1?(dense?5:3):2); k++)
                 {
                     float z = z0 + R(0, 20), x = k < 6 ? R(4.4f, 7.9f) : R(8, 17);
                     if(area!=0) { x=k==0?4.47f:R(13,18); if(k==0)z=z0+10; }
                     Tree(Bank(z, s, x), R(6.6f, 12.8f));
                 }
-                for (int k = 0; k < (area==0?44:area==1?11:0); k++)
+                for (int k = 0; k < (area==0?(dense?44:22):area==1?(dense?11:6):0); k++)
                 {
                     float z = z0 + R(0, 20), x = R(3.09f, 6.1f);
                     if(area==1)x=R(4.1f,5.15f);

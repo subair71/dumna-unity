@@ -161,8 +161,8 @@ public static class DumnaBuild
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bilvok.dumna.shola");
-        PlayerSettings.bundleVersion = "0.3.0";
-        PlayerSettings.Android.bundleVersionCode = 3;
+        PlayerSettings.bundleVersion = "0.4.0";
+        PlayerSettings.Android.bundleVersionCode = 4;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
@@ -185,6 +185,8 @@ public static class DumnaBuild
         Surface("Ink", null, null, .19f, new Color(.18f, .07f, .014f));
         Plant("Fern", "fern");
         Plant("Leaves", "twigs");
+        Jewel("Magnet",new Color(1,.19f,.095f));
+        Jewel("TailLight",new Color(.98f,.09f,.025f));
         Jewel("Gold", new Color(1, .62f, .053f));
         Jewel("Jade", new Color(.06f, .98f, .88f));
         Jewel("Violet", new Color(.92f, .35f, 1));

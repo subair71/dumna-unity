@@ -1,5 +1,6 @@
 """Run from project root with Python, NumPy and SciPy. Outputs the packed two-stride track."""
-import numpy as np,struct
+import numpy as np,struct,sys
+sprint="--sprint" in sys.argv
 
 root='Assets/Resources/Wild/'
 f=open(root+'Bengal.bytes','rb')
@@ -26,7 +27,13 @@ def path(fore,u):
   pts=[(0,.855,.067,0),(.105,.855-L*.105,.067,0),(.178,.855-L*.178,.067,0),(.217,-.218,.119,-.32),(.30,-.39,.249,-1.18),(.43,-.19,.318,-1.65),(.57,.19,.335,-1.52),(.69,.61,.365,-1.15),(.82,1.012,.34,-.47),(.92,1.107,.19,-.08),(1,.855,.067,0)]
  else:
   pts=[(0,-.045,.067,0),(.11,-.045-L*.11,.067,0),(.176,-.045-L*.176,.067,0),(.227,-1.155,.149,-.51),(.327,-1.387,.261,-1.0),(.43,-1.29,.32,-1.25),(.56,-1.014,.32,-1.37),(.69,-.59,.31,-1.22),(.83,-.103,.277,-.69),(.922,.112,.165,-.16),(1,-.045,.067,0)]
- a=np.array(pts);slopes=CubicSpline(a[:,0],a[:,1:],bc_type='periodic')(a[:,0],1)
+ a=np.array(pts)
+ if sprint:
+  # Re-solve the joints for longer reach and extension on the fast stride.
+  delta=6.81-L
+  a[:,1]+=delta*np.array([.088,.088-a[1,0],.088-a[2,0],-.116,-.091,-.056,0,.043,.079,.115,.088])
+  L=6.81
+ slopes=CubicSpline(a[:,0],a[:,1:],bc_type='periodic')(a[:,0],1)
  slopes[[0,1,2,-1]]=[-L,0,0]
  return CubicHermiteSpline(a[:,0],a[:,1:],slopes)(u%1)
 def sample(t):
@@ -90,5 +97,5 @@ print('max',abs(local).max(),'max frame changes',abs(np.diff(local,axis=0)).max(
 for i in range(0,96,8):
  print(i, np.round(samples[i,[8,11,16,19],:2].flatten(),2))
 assert abs(local).max()<3.27
-Path('Assets/Resources/Gallop.txt').write_text(base64.b64encode(np.round(local*10000).astype('<i2').tobytes()).decode()+'\n')
+Path('Assets/Resources/Sprint.txt' if sprint else 'Assets/Resources/Gallop.txt').write_text(base64.b64encode(np.round(local*10000).astype('<i2').tobytes()).decode()+'\n')
 

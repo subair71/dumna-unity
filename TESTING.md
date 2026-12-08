@@ -1,8 +1,13 @@
-# Dumna 0.3.0 | Android test build
+# Dumna 0.4.0 | Android test build
 
 Use Unity 6000.0.85f2, Android ARM64, minimum API 24. Open Shola and use Dumna > Prepare forest before building locally. Cloud Build uses DumnaCloud.PreExport and runs RaceChecks before packaging. Keep Native/DumnaAds.java in the project root under Native. The Android postprocessor includes it and requests the Google Mobile Ads sample app and SDK. Network access to Google Maven is necessary at build time.
 
 ## Test checklist on a phone
+
+- Install over 0.3 and check the wallet and Classic record. Cycle the home pace button, checking separate best distances. Look for ground slip in Sprint and at speed transitions. To bake motion from the project root use python SourceArt/gallop.py for Classic and add --sprint for the fast track.
+- Check Den > Today before and after a run. Goals should pay once on settlement and reset at UTC midnight. Buy an upgrade and switch between unlocked coats. Restart to check persistence. Verify the wallet never goes negative.
+- Collect ten consecutive gold tokens and compare the five-paw bonus with a missed token. Check magnet pull across lanes. With at least 25 saved paws, continue after a collision, verify three protected seconds and no second continue.
+- Check both FPS targets, disabled hints, gates, vans, barrier clearance and the guide at small and wide aspect ratios.
 
 - Start each environment from the home arrows. The distance counter starts at zero. Cross the boundary at 200 m and look for clipping or gaps. Run a full 800 m circuit. Inspect eyes, legs, tree edges, rooflines, shadows and light changes.
 - Try a short swipe, a long drag, reversing mid-turn, a jump into a dive and a second jump just before landing. Verify pause, resume, incoming calls and backgrounding. Compare both sensitivity choices and steady camera.

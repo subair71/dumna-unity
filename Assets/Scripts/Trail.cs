@@ -10,7 +10,8 @@ public enum Token
     Double,
     Log,
     Arch,
-    Rock
+    Rock,
+    Magnet
 }
 public sealed class Marker
 {
@@ -18,6 +19,8 @@ public sealed class Marker
     public readonly int lane;
     public readonly float at;
     public bool used;
+    public bool IsHazard => type==Token.Log||type==Token.Rock||type==Token.Arch;
+    public int District => (int)(at/200)%4;
     public Marker(Token t, int l, float z)
     {
         type = t;
@@ -34,7 +37,24 @@ public sealed class Trail
     float next = 12;
     public float distance, x, air, crouch, shield, bonus;
     public int target, paws;
-    public bool dead;
+    public bool dead, revived, banked;
+    public int pace=1, collected, chain, peak, powerCount, shieldLevel, magnetLevel, doubleLevel;
+    public float magnet, protection;
+    public void Configure(int speed,int[] levels)
+    {
+        pace=Math.Min(2,Math.Max(0,speed));
+        shieldLevel=levels[0];magnetLevel=levels[1];doubleLevel=levels[2];
+    }
+    public bool Revive()
+    {
+        if(!dead||revived||banked)return false;
+        revived=true;dead=false;air=crouch=impact=velocity=queuedLeap=0;
+        quickDuck=false;descent=1;
+        x=target;
+        protection=3;
+        foreach(var m in markers)if(m.IsHazard&&m.at<distance+4)m.used=true;
+        return true;
+    }
     public float velocity, impact, cycles;
     float queuedLeap, descent = 1;
     bool quickDuck;
@@ -42,7 +62,9 @@ public sealed class Trail
     public int zone => ((int)distance / 200) % 4;
     public static readonly string[] Areas = { "SHOLA FOREST", "HILL VILLAGE", "MARKET ROAD", "CITY LIGHTS" };
     float start;
-    public float Speed => Math.Min(22f, 10.5f + (distance-start) / 150);
+    public float Speed => pace==0?Math.Min(15f,8f+(distance-start)/215):
+                          pace==2?Math.Min(24f,14f+(distance-start)/110):
+                          Math.Min(22f,10.5f+(distance-start)/150);
     public void StartAt(int area)
     {
         start = distance = 200 * Math.Max(0,Math.Min(3,area));
@@ -87,16 +109,17 @@ public sealed class Trail
             for (int k = 0; k < 4; k++)
             {
                 Token kind = k != 2         ? Token.Paw
+                             : row % 6 == 1 ? Token.Magnet
                              : row % 6 == 2 ? Token.Shield
                              : row % 6 == 4 ? Token.Double
                                             : Token.Paw;
                 markers.Add(new Marker(kind, l, next + k * 3));
             }
             markers.Add(new Marker(row < 3 ? (Token)(row + 3) : (Token)rng.Next(3, 6), l, next + 20));
-            if (row > 5 && row % 2 == 0)
+            if (pace!=0 && row > (pace==2?2:5) && row % 2 == 0)
                 markers.Add(new Marker(Token.Rock, l == 1 ? 0 : l + 1, next + 20));
             row++;
-            next += 32;
+            next += pace==0?36:pace==2?30:32;
         }
     }
     public void Tick(float dt)
@@ -127,31 +150,44 @@ public sealed class Trail
         }
         crouch = Math.Max(crouch - dt, 0);
         shield = Math.Max(shield - dt, 0);
+        protection = Math.Max(protection - dt, 0);
+        magnet = Math.Max(magnet - dt, 0);
         bonus = Math.Max(bonus - dt, 0);
         foreach (var m in markers)
         {
             if (m.used || m.at > distance + .52f)
                 continue;
             m.used = true;
-            if (Math.Abs(x - m.lane) > .51f)
+            if (Math.Abs(x-m.lane)>(m.IsHazard?.475f:.57f) && !(m.type==Token.Paw&&magnet>0))
+            {
+                if(m.type==Token.Paw)chain=0;
                 continue;
+            }
             switch (m.type)
             {
             case Token.Paw:
-                paws += bonus > 0 ? 2 : 1;
+                collected++;
+                chain++;
+                peak=Math.Max(peak,chain);
+                paws += (bonus > 0 ? 2 : 1) + (chain%10==0?5:0);
                 break;
             case Token.Shield:
-                shield = 8;
+                powerCount++; shield = 8+2*shieldLevel;
                 break;
             case Token.Double:
-                bonus = 10;
+                powerCount++; bonus = 10+2*doubleLevel;
+                break;
+            case Token.Magnet:
+                powerCount++; magnet = 7+2*magnetLevel;
                 break;
             default:
                 if ((m.type == Token.Log && Rise > .32f) || (m.type == Token.Arch && crouch > 0))
                     break;
+                if(protection>0)break;
                 if (shield > 0)
                 {
                     shield = 0;
+                    protection=.6f;
                     break;
                 }
                 crash = m.type;
