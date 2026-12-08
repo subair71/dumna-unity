@@ -35,7 +35,7 @@ public sealed class Trail
     public float distance, x, air, crouch, shield, bonus;
     public int target, paws;
     public bool dead;
-    public float velocity, impact;
+    public float velocity, impact, cycles;
     float queuedLeap, descent = 1;
     bool quickDuck;
     public Token crash;
@@ -103,7 +103,10 @@ public sealed class Trail
     {
         if (dead)
             return;
-        distance += Speed * dt;
+        float advance = Speed * dt;
+        // The slight stride lengthening at top speed avoids a rapid double-time gait.
+        cycles += advance / (5.12f + Math.Max(0,Speed-11)*.13f);
+        distance += advance;
         // Critically damped steering integrates consistently at different frame rates.
         float delta = x - target, spring = 29, decay = (float)Math.Exp(-spring * dt);
         float v = velocity + spring * delta;

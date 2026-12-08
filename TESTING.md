@@ -1,4 +1,4 @@
-# Dumna 0.2.0 | Android test build
+# Dumna 0.3.0 | Android test build
 
 Use Unity 6000.0.85f2, Android ARM64, minimum API 24. Open Shola and use Dumna > Prepare forest before building locally. Cloud Build uses DumnaCloud.PreExport and runs RaceChecks before packaging. Keep Native/DumnaAds.java in the project root under Native. The Android postprocessor includes it and requests the Google Mobile Ads sample app and SDK. Network access to Google Maven is necessary at build time.
 

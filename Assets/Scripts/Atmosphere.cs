@@ -75,7 +75,7 @@ sealed class Atmosphere
         wind.pitch=.83f+wet*.94f+run.Speed*.012f;
         effects.mute=ground.mute=!sound;
         if(!inRun){step=0;previous=0;return;}
-        int next=FloorToInt(run.distance/2.67f+.56f);
+        int next=Gallop.Beat(run.cycles);
         if(justHit)effects.PlayOneShot(crash,.95f);
         else if(picked)effects.PlayOneShot(rustle,.27f);
         if(run.air>0 && previous==0)effects.PlayOneShot(rustle,.64f);
@@ -83,7 +83,7 @@ sealed class Atmosphere
         if((step!=next && run.air==0)||landing)
         {
             ground.pitch=.85f+(float)rng.NextDouble()*.27f;
-            ground.PlayOneShot(run.zone==0?dirt:hard,landing?.92f:.53f);
+            ground.PlayOneShot(run.zone==0?dirt:hard,landing?.92f:(next%2==0?.41f:.55f));
             if(wet>.26f)ground.PlayOneShot(splash,wet*.42f);
         }
         step=next;previous=run.air;

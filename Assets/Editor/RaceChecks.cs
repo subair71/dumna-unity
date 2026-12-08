@@ -12,6 +12,30 @@ public static class RaceChecks
     }
     public static void Run()
     {
+        var gallop=new Gallop(UnityEngine.Resources.Load<UnityEngine.TextAsset>("Gallop").text);
+        foreach (int leg in new[]{0,1,2,3})
+        {
+            float begin=new[]{.653f,.565f,.08f,.168f}[leg];
+            UnityEngine.Vector3 Paw(float time)
+            {
+                var p=UnityEngine.Vector3.zero;
+                var r=UnityEngine.Quaternion.identity;
+                foreach(int j in new[]{0,leg<2?1:2,8+leg*4,9+leg*4,10+leg*4,11+leg*4})
+                {
+                    gallop.Sample(time,j,out var shift,out var spin);
+                    p+=r*shift;
+                    r*=spin;
+                }
+                return p;
+            }
+            var first=Paw(begin+.012f);
+            for(int j=1;j<=15;j++){
+                var foot=Paw(begin+.012f+j*.01f);
+                Check(UnityEngine.Mathf.Abs(foot.y-.067f)<.004f,"paw height "+leg);
+                Check(UnityEngine.Mathf.Abs(foot.x-first.x+j*.01f*Gallop.Length)<.006f,"foot slip "+leg);
+            }
+        }
+        UnityEngine.Debug.Log("DUMNA GALLOP PASS: four stance intervals, toe height and forward drift");
         var log=Hit(Token.Log);log.Jump();log.Tick(.2f);Check(!log.dead,"jump");
         var arch=Hit(Token.Arch);arch.Slide();arch.Tick(.1f);Check(!arch.dead,"duck");
         var rock=Hit(Token.Rock);rock.Tick(.1f);Check(rock.dead,"collision");

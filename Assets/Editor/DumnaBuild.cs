@@ -161,15 +161,23 @@ public static class DumnaBuild
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bilvok.dumna.shola");
-        PlayerSettings.bundleVersion = "0.2.0";
-        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.bundleVersion = "0.3.0";
+        PlayerSettings.Android.bundleVersionCode = 3;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         var white = Color.white;
         for (int i = 1; i <= 7; i++)
-            Surface("Skin" + i, "Skin" + (i == 7 ? 1 : i), i == 1 ? "CoatNormal" : null, i == 2 ? .79f : .19f,
-                    i == 1 || i == 7 ? new Color(1, .93f, .83f) : white, i == 7);
+        {
+            if (i == 1 || i == 7)
+            {
+                var coat = M("Skin" + i,"Dumna/BengalCoat");
+                coat.SetTexture("_BaseMap",Texture("Skin1"));
+                coat.SetFloat("_Fibre",i==7?1:0);
+                coat.SetFloat("_Cull",i==7?0:2);
+            }
+            else Surface("Skin"+i,"Skin"+i,null,i==2||i==5?.82f:.18f,white);
+        }
         Surface("Trail", "brown_mud_leaves_01", "brown_mud_leaves_01Normal", .18f, new Color(1, .88f, .71f));
         Surface("Earth", "forest_ground_05", null, .13f, white);
         Surface("Wood", "bark_brown_01", "bark_brown_01Normal", .18f, new Color(.83f, .72f, .53f));

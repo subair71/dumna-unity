@@ -179,24 +179,24 @@ public sealed class DumnaGame : MonoBehaviour
         float duck = Clamp01(Min(trail.crouch, .78f - trail.crouch) * 11);
         var pos = Forest.Point(d, side);
         var rot = Forest.Heading(d);
-        cat.root.SetPositionAndRotation(pos, rot * Quaternion.Euler(0, 0, -lean * 7));
+        cat.root.SetPositionAndRotation(pos, rot * Quaternion.Euler(0, 0, -lean * 5));
         cat.Fur = ultra;
-        cat.Pose(d,trail.Rise,duck,lean,trail.impact,1-opening,tick);
+        cat.Pose(trail.cycles,trail.Rise,duck,lean,trail.impact,1-SmoothStep(0,1,opening*5),tick);
         forest.Update(d);
         tokens.Draw(trail);
         float intro = 1 - SmoothStep(0, 1, opening);
-        float far = 4.55f + Max(0, .52f - eye.aspect) * 6;
-        float bob = steady?0:.018f*Sin(d*2.353f)-.068f*trail.impact;
+        float far = 4.27f + Max(0, .52f - eye.aspect) * 6;
+        float bob = steady?0:.013f*Sin(trail.cycles*4*PI)-.068f*trail.impact;
         float camX=follow*1.85f;
-        Vector3 chase = Forest.Point(d - far, camX * .79f) + Vector3.up * (2.31f + bob + .3f * trail.Rise);
-        Vector3 angle = pos + rot * new Vector3(-2.47f + .19f * Sin(tick * .5f), 1.13f, 1.79f + .17f * Cos(tick * .36f));
+        Vector3 chase = Forest.Point(d - far, camX * .79f) + Vector3.up * (2.01f + bob + .3f * trail.Rise);
+        Vector3 angle = pos + rot * new Vector3(-1.47f + .22f * Sin(tick * .5f), 1.03f, 3.55f + .15f * Cos(tick * .36f));
         // Arc around the subject without crossing the mesh.
-        eye.transform.position = Vector3.Lerp(chase, angle, intro) - rot*Vector3.right*(1.13f*Sin(PI*intro));
+        eye.transform.position = Vector3.Lerp(chase, angle, intro) - rot*Vector3.right*(2.09f*Sin(PI*intro));
         eye.transform.LookAt(
             Vector3.Lerp(Forest.Point(d + 3.8f, camX * .61f) + Vector3.up * (.69f + .26f * trail.Rise),
-                         pos + Vector3.up * .77f, intro));
+                         pos + Vector3.up * .62f + rot*Vector3.forward*.14f, SmoothStep(0,1,intro*3.4f)));
         if(!steady)eye.transform.Rotate(0,0,-lean*1.85f);
-        eye.fieldOfView = 58 - 9*intro + (trail.Speed - 10.5f)*.49f + (steady?0:trail.Rise*2.4f);
+        eye.fieldOfView = 56 - 2*intro + (trail.Speed - 10.5f)*.49f + (steady?0:trail.Rise*2.4f);
         clouds.Draw(d, tick, eye, ultra, weather);
         ambience.Draw(trail,mode==Mode.Run||mode==Mode.Result,ultra,sound,clouds.Wet,trail.dead,picked);
         picked=false;
