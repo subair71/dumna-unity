@@ -1,0 +1,13 @@
+Library/
+Builds/
+Logs/
+Temp/
+UserSettings/
+obj/
+bin/
+node_modules/
+*.sln
+*.user
+*.keystore
+*.jks
+.vs/

@@ -1,0 +1,22 @@
+DUMNA   /   SHOLA FOREST      |      WINDOWS
+Extract the entire archive into a new folder. Keep your original project separate.
+
+1. Double-click 1-Open-Dumna.cmd. If Unity Hub is all you have installed, use Hub
+   to sign in and install Unity 6 with Android Build Support, Android SDK & NDK
+   Tools and OpenJDK. The project targets 6000.0.38f1. You can choose a custom
+   Editor installation using the Unity.exe picker. A different version may
+   prompt an upgrade. Use a fresh copy for testing.
+2. Wait for the import to finish. Press Play in the Editor and tap RUN.
+   If the forest did not open, select Dumna > Open forest scene.
+3. Save and close this project. Double-click 2-Build-APK.cmd. A successful
+   build opens Explorer with Builds/Dumna-Shola.apk selected.
+   Diagnostics are in Builds/editor.log and Builds/android.log. If you need
+   help, share only the first error, omitting personal paths and credentials.
+
+These launchers work on your computer. They do not grant remote access, install
+plugins, activate a license or send credentials to ChatGPT. The optional Unity
+plugin for Codex is separate. It is not needed to open the project or build.
+Official plugin instructions: https://docs.unity.com/en-us/ai/unity-plugin/codex
+
+This is a source prototype. Windows execution, Unity import, the APK build
+and device testing have not been verified here. See README.md for controls.

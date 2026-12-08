@@ -1,0 +1,18 @@
+Dumna / Shola • asset provenance
+
+Tiger geometry and coat based on a CC0 model by Innerscene Corp.
+https://www.innerscene.com/tools/library/3d-parts/tiger-3a01b408
+The Dumna version adds the skeletal rig, procedural skin weights, groom, shape changes and animation samples.
+
+Poly Haven CC0 environment assets, material derivatives and maps
+https://polyhaven.com/license
+https://polyhaven.com/a/bark_brown_01
+https://polyhaven.com/a/brown_mud_leaves_01
+https://polyhaven.com/a/forest_ground_05
+https://polyhaven.com/a/rocky_terrain_02
+https://polyhaven.com/a/fern_02
+https://polyhaven.com/a/jacaranda_tree
+https://polyhaven.com/a/kloppenheim_06_puresky
+
+The optional offline baking utility uses Three.js. See SourceArt/THREE-LICENSE.txt.
+Unity packages are resolved using the Unity Package Manager and remain subject to their respective terms.

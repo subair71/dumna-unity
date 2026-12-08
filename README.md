@@ -1,1 +1,44 @@
-# dumna-unity
+# Dumna · Rise of the Wild
+### Shola Forest  ·  Unity Android prototype  ·  0.1.0
+
+This is a standalone Unity 6 C# project for the first forest course. It targets portrait Android ARM64 with IL2CPP and URP. The package ID is `com.bilvok.dumna.shola` so the prototype can coexist with the Flutter version. The two apps have separate saves. The other four environments, ads and purchases are outside this forest prototype.
+
+## Open and play
+
+1. Extract the folder. In Unity Hub, use an activated Unity 6000.0.38f1 installation with Android Build Support, Android SDK & NDK Tools and OpenJDK.
+2. Add the directory containing Assets, Packages and ProjectSettings. Allow the first package restore and asset import to finish. The editor builds the URP pipeline, foliage masks and materials on first import. If preparation was interrupted, choose **Dumna → Prepare forest**.
+3. Open **Assets/Scenes/Shola.unity** and press Play in a portrait Game view. The scene contains a bootstrap object. The forest, camera and skinned tiger are constructed in Play mode.
+4. Tap RUN. Swipe left or right to steer, up to leap over a fallen trunk and down to duck through an arch. Avoid stones by changing lane. In the editor use arrows or A, D, Space and S. Escape pauses. The shield absorbs one hit within 8 seconds. Purple tokens double paw rewards for 10 seconds. Settings controls the fur layer, sun shadows and monsoon weather.
+
+## Build the test APK
+
+Switch the active platform to Android in Build Profiles, then choose **Dumna → Build Android APK**. Alternatively close the editor and run one command from the extracted folder with the editor activated on the same machine.
+
+| Platform | Command |
+| --- | --- |
+| Windows PowerShell | `./Build-Android.ps1` |
+| macOS or Linux | `bash Build-Android.sh` |
+
+Set UNITY_EDITOR to the full path of the editor executable if your install is elsewhere. Output goes to **Builds/Dumna-Shola.apk**. The command-line log goes to **Builds/android.log**. The scripts require a local Unity installation. They do not download it or sign in. Use the default development signing identity for local testing. No distribution credentials are included.
+
+## How the project works
+
+- **Trail.cs** owns steering, speed, timing, obstacle rows and power-ups. Tests run directly against this file.
+- **Forest.cs** builds seven reusable 20-metre sections with separate meshes for the soil, banks, wood, canopy, ferns and boulders. Track positions and the chase camera use the same centreline.
+- **Bengal.cs** loads seven skinned surfaces, a 24-joint hierarchy and three sampled actions from Resources/Wild/Bengal.bytes. The tail spans two strides. A separate groom layer carries 20,500 tufts.
+- **Monsoon.cs** varies the sunlight, fog, rain and trail smoothness with distance. **Pickups.cs** reuses collectibles and obstacles. **DumnaGame.cs** handles camera, touch input, menus and local results.
+- **Assets/Editor/DumnaBuild.cs** prepares the shaders and materials, then calls the Android build pipeline.
+
+## Checks and limitations
+
+From this directory run `dotnet run --project Checks` with .NET 8. The standalone tests cover game rules and rig integrity. They do not launch Unity. Runtime C# was also compiled outside Unity against UnityEngine 2021.3.33 reference assemblies as a compatibility check. Editor compilation, URP import, the look and alignment of the scene, APK generation and performance on a phone remain unverified. No Unity Editor or activated Unity installation was available on the build host. This is a source prototype.
+
+For device QA, check first launch, touch controls near the safe area, collisions, resuming after a call, section transitions, fur on and off, rain around 100–250 metres, and score persistence on relaunch. Profile frame time and memory before distribution.
+
+## Optional source art
+
+All baked data is included. To edit the rig or motion, change SourceArt/bakecat.mjs or SourceArt/groom.mjs. From the project root run `npm install --prefix SourceArt` followed by `node SourceArt/bake.mjs` using Node 22. This authoring utility regenerates the Unity binary and skin textures. Unity gameplay has no JavaScript dependency. Asset credits are in NOTICE.txt.
+
+## Unity Build Automation
+
+Select the main branch and the repository root. Use Android ARM64, APK output, and an auto-generated development keystore. Use the Editor version specified in ProjectSettings/ProjectVersion.txt or a compatible supported patch. Under the target's advanced settings, set **Pre-export method** to **DumnaCloud.PreExport**. This creates the URP pipeline, builds and validates the forest materials and sets the Shola scene before Unity exports. Do not use DumnaBuild.Android as a cloud hook because it starts a separate build. Keep automatic builds off for manual testing.
