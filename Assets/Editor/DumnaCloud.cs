@@ -12,6 +12,7 @@ public static class DumnaCloud
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             throw new BuildFailedException("Select the Android target for Dumna.");
         DumnaBuild.Prepare();
+        RaceChecks.Run();
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
         foreach (string path in new[] { "Assets/Scenes/Shola.unity", "Assets/Resources/Wild/Bengal.bytes",

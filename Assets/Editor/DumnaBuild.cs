@@ -65,6 +65,10 @@ public static class DumnaBuild
         var alpha = mask.GetPixels32();
         for (int i = 0; i < pixels.Length; i++)
             pixels[i].a = alpha[i].r;
+        // JPEG import may change the texture to RGB24. Preserve the separate opacity mask.
+        var rgba = new Texture2D(c.width, c.height, TextureFormat.RGBA32, false);
+        UnityEngine.Object.DestroyImmediate(c);
+        c = rgba;
         c.SetPixels32(pixels);
         c.Apply();
         string path = Art + name + ".png";
@@ -87,6 +91,7 @@ public static class DumnaBuild
             AssetDatabase.CreateAsset(m, filename);
         }
         m.shader = s;
+        m.enableInstancing = true;
         EditorUtility.SetDirty(m);
         return m;
     }
@@ -142,21 +147,23 @@ public static class DumnaBuild
             ResourceReloader.ReloadAllNullIn(renderer, "Packages/com.unity.render-pipelines.universal");
             EditorUtility.SetDirty(renderer);
             pipeline = UniversalRenderPipelineAsset.Create(renderer);
-            pipeline.shadowDistance = 38;
+            pipeline.shadowDistance = 43;
+            pipeline.supportsHDR = true;
             pipeline.mainLightShadowmapResolution = 2048;
             pipeline.msaaSampleCount = 2;
             AssetDatabase.CreateAsset(pipeline, Pipeline);
         }
         GraphicsSettings.defaultRenderPipeline = pipeline;
         QualitySettings.renderPipeline = pipeline;
+        PlayerSettings.Android.targetSdkVersion = AndroidSdkVersions.AndroidApiLevelAuto;
         PlayerSettings.companyName = "Bilvok";
         PlayerSettings.productName = "Dumna • Rise of the Wild";
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bilvok.dumna.shola");
-        PlayerSettings.bundleVersion = "0.1.0";
-        PlayerSettings.Android.bundleVersionCode = 1;
-        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel23;
+        PlayerSettings.bundleVersion = "0.2.0";
+        PlayerSettings.Android.bundleVersionCode = 2;
+        PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
         var white = Color.white;
@@ -173,6 +180,14 @@ public static class DumnaBuild
         Jewel("Gold", new Color(1, .62f, .053f));
         Jewel("Jade", new Color(.06f, .98f, .88f));
         Jewel("Violet", new Color(.92f, .35f, 1));
+        Surface("Asphalt", "rocky_terrain_02", "rocky_terrain_02Normal", .24f, new Color(.38f,.41f,.46f));
+        Surface("Plaster", "forest_ground_05", null, .15f, new Color(.97f,.87f,.7f));
+        Surface("Ivory", null, null, .22f, new Color(.82f,.78f,.65f), true);
+        Surface("Tile", "bark_brown_01", null, .29f, new Color(1,.46f,.26f), true);
+        Surface("Glass", null, null, .88f, new Color(.13f,.26f,.32f), true);
+        Surface("Teal", null, null, .28f, new Color(.09f,.34f,.32f), true);
+        Surface("Iron", null, null, .45f, new Color(.14f,.16f,.18f), true);
+        Jewel("Light", new Color(1,.73f,.34f));
         var sky = M("Dawn", "Skybox/Panoramic");
         sky.SetTexture("_MainTex", Texture("dusk"));
         sky.SetFloat("_Rotation", 109);

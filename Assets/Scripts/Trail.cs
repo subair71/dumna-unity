@@ -35,8 +35,23 @@ public sealed class Trail
     public float distance, x, air, crouch, shield, bonus;
     public int target, paws;
     public bool dead;
-    public float Speed => Math.Min(22f, 10.5f + distance / 150);
-    public float Rise => Math.Max(0, (float)Math.Sin(Math.PI *air / .86));
+    public float velocity, impact;
+    float queuedLeap, descent = 1;
+    bool quickDuck;
+    public Token crash;
+    public int zone => ((int)distance / 200) % 4;
+    public static readonly string[] Areas = { "SHOLA FOREST", "HILL VILLAGE", "MARKET ROAD", "CITY LIGHTS" };
+    float start;
+    public float Speed => Math.Min(22f, 10.5f + (distance-start) / 150);
+    public void StartAt(int area)
+    {
+        start = distance = 200 * Math.Max(0,Math.Min(3,area));
+        next = start + 12;
+        row = 0;
+        markers.Clear();
+        Fill();
+    }
+    public float Rise => Math.Max(0, 4 * (air / .86f) * (1 - air / .86f));
     public Trail(int seed)
     {
         rng = new Random(seed);
@@ -50,14 +65,19 @@ public sealed class Trail
     {
         if (air <= 0)
         {
+            descent = 1;
+            quickDuck = false;
+            queuedLeap = 0;
             air = .86f;
             crouch = 0;
         }
+        else if (air < .18f) queuedLeap = .2f;
     }
     public void Slide()
     {
-        air = 0;
-        crouch = .78f;
+        queuedLeap = 0;
+        if (air > 0) { quickDuck = true; descent = 3.6f; }
+        else crouch = .78f;
     }
     void Fill()
     {
@@ -84,8 +104,24 @@ public sealed class Trail
         if (dead)
             return;
         distance += Speed * dt;
-        x += Math.Max(-dt * 7, Math.Min(dt * 7, target - x));
-        air = Math.Max(air - dt, 0);
+        // Critically damped steering integrates consistently at different frame rates.
+        float delta = x - target, spring = 29, decay = (float)Math.Exp(-spring * dt);
+        float v = velocity + spring * delta;
+        x = target + (delta + v * dt) * decay;
+        velocity = (velocity - spring * v * dt) * decay;
+        if (Math.Abs(x - target) < .008f) { x = target; velocity = 0; }
+        impact = Math.Max(0, impact - dt * 5);
+        queuedLeap = Math.Max(0, queuedLeap - dt);
+        if (air > 0)
+        {
+            air = Math.Max(air - dt * descent, 0);
+            if (air == 0)
+            {
+                impact = 1;
+                if (queuedLeap > 0) Jump();
+                else if (quickDuck) { crouch = .78f; quickDuck = false; }
+            }
+        }
         crouch = Math.Max(crouch - dt, 0);
         shield = Math.Max(shield - dt, 0);
         bonus = Math.Max(bonus - dt, 0);
@@ -115,6 +151,7 @@ public sealed class Trail
                     shield = 0;
                     break;
                 }
+                crash = m.type;
                 dead = true;
                 return;
             }

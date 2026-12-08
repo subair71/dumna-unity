@@ -3,6 +3,7 @@ namespace Dumna
 {
 public sealed class Monsoon
 {
+    public float Wet { get; private set; }
     readonly Light sun;
     readonly Mesh drops;
     readonly Transform rain;
@@ -47,15 +48,17 @@ public sealed class Monsoon
     public void Draw(float d, float time, Camera camera, bool ultra, bool weather)
     {
         float wet = weather ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(-.25f, .7f, -Mathf.Cos(d * .016f))) : 0;
+        Wet = wet;
+        float twilight = Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,.83f,Mathf.Cos((d-700)*Mathf.PI/400)));
         sun.color = Color.Lerp(new Color(1, .79f, .55f), new Color(.75f, .84f, 1), wet);
-        sun.intensity = Mathf.Lerp(1.55f, .52f, wet);
+        sun.intensity = Mathf.Lerp(1.55f, .64f, wet) * (1-.51f*twilight);
         sun.shadows = ultra ? LightShadows.Soft : LightShadows.None;
-        RenderSettings.fogDensity = .026f + wet * .013f;
-        RenderSettings.fogColor = Color.Lerp(morning, storm, wet);
+        RenderSettings.fogDensity = .021f + wet * .013f;
+        RenderSettings.fogColor = Color.Lerp(Color.Lerp(morning, storm, wet),new Color(.44f,.43f,.54f),twilight*.72f);
         RenderSettings.ambientSkyColor = Color.Lerp(new Color(.75f, .8f, .88f), new Color(.54f, .64f, .73f), wet);
         RenderSettings.ambientEquatorColor = Color.Lerp(new Color(.52f, .53f, .4f), storm, wet);
         mud.SetFloat("_Smoothness", gloss + .42f * wet);
-        rain.gameObject.SetActive(wet > .03f);
+        if(rain.gameObject.activeSelf!=(wet>.03f))rain.gameObject.SetActive(wet > .03f);
         if (!rain.gameObject.activeSelf)
             return;
         rain.SetPositionAndRotation(camera.transform.position, camera.transform.rotation);

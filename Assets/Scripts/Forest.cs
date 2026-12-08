@@ -4,12 +4,12 @@ using static UnityEngine.Mathf;
 
 namespace Dumna
 {
-public sealed class Forest
+public sealed partial class Forest
 {
     const int Length = 20, Count = 7;
     readonly Segment[] sections = new Segment[Count];
-    public static Vector3 Line(float z) => new Vector3(6.7f * Sin(z * .054f) + 3.8f * Sin(z * .092f),
-                                                       1.8f * Sin(z * .061f) + .7f * Sin(.119f * z), z);
+    public static Vector3 Line(float z) => new Vector3(6.4f * Sin(z * .045f) + 2.6f * Sin(z * .079f),
+                                                       1.25f * Sin(z * .043f) + .38f * Sin(.078f * z), z);
     public static Quaternion Heading(float z) => Quaternion.LookRotation(Line(z + .12f) - Line(z - .12f),
                                                                          Vector3.up);
     public static Vector3 Point(float z, float x) => Line(z) + Heading(z) * Vector3.right * x;
@@ -64,6 +64,7 @@ public sealed class Forest
         public void Commit()
         {
             mesh.Clear();
+            if(v.Count==0)return;
             mesh.SetVertices(v);
             mesh.SetUVs(0, uv);
             mesh.SetTriangles(indices, 0);
@@ -75,7 +76,7 @@ public sealed class Forest
             uv.Clear();
         }
     }
-    sealed class Segment
+    sealed partial class Segment
     {
         public int index = int.MinValue;
         readonly Surface road, earth, wood, leaves, fern, stone;
@@ -92,6 +93,9 @@ public sealed class Forest
             leaves = new Surface("Leaves", t);
             fern = new Surface("Fern", t);
             stone = new Surface("Stone", t);
+            asphalt=new Surface("Asphalt",t); plaster=new Surface("Plaster",t);
+            ivory=new Surface("Ivory",t); tile=new Surface("Tile",t); glass=new Surface("Glass",t);
+            teal=new Surface("Teal",t); iron=new Surface("Iron",t); lamp=new Surface("Light",t);
         }
         void Limb(Vector3 a, Vector3 b, float r, float top, int sides)
         {
@@ -155,12 +159,14 @@ public sealed class Forest
             index = id;
             rnd = new System.Random(unchecked(id * 7919 + 311));
             int z0 = id * Length;
+            int area=Max(0,z0)/200%4;
+            if(area!=0) Streets(area,z0);
             Vector3 Bank(float z, int s, float x) =>
-                Point(z, x * s) + U * ((x - 3.05f) * (.22f + .15f * Sin(.21f * z + s)));
+                Point(z, x * s) + U * ((area==0?1:0)*(x - 3.05f) * (.22f + .15f * Sin(.21f * z + s)));
             for (int k = 0; k < Length; k++)
             {
                 float a = z0 + k, b = a + 1;
-                road.Face(Point(a, -3.06f), Point(b, -3.06f), Point(b, 3.06f), Point(a, 3.06f), 0, a / 6, 1,
+                if(area>0) Pave(a,b); else road.Face(Point(a, -3.06f), Point(b, -3.06f), Point(b, 3.06f), Point(a, 3.06f), 0, a / 6, 1,
                           b / 6);
                 for (int s = -1; s <= 1; s += 2)
                 {
@@ -170,14 +176,16 @@ public sealed class Forest
             }
             for (int s = -1; s <= 1; s += 2)
             {
-                for (int k = 0; k < 13; k++)
+                for (int k = 0; k < (area==0?13:area==1?5:2); k++)
                 {
                     float z = z0 + R(0, 20), x = k < 6 ? R(4.4f, 7.9f) : R(8, 17);
+                    if(area!=0) { x=k==0?4.47f:R(13,18); if(k==0)z=z0+10; }
                     Tree(Bank(z, s, x), R(6.6f, 12.8f));
                 }
-                for (int k = 0; k < 44; k++)
+                for (int k = 0; k < (area==0?44:area==1?11:0); k++)
                 {
                     float z = z0 + R(0, 20), x = R(3.09f, 6.1f);
+                    if(area==1)x=R(4.1f,5.15f);
                     Plant(Bank(z, s, x), R(.44f, 1.45f));
                     if (k % 3 == 0)
                         Rock(Bank(z, s, x) - U * .09f, R(.21f, .88f));
@@ -189,6 +197,8 @@ public sealed class Forest
             leaves.Commit();
             fern.Commit();
             stone.Commit();
+            asphalt.Commit(); plaster.Commit(); ivory.Commit(); tile.Commit(); glass.Commit();
+            teal.Commit(); iron.Commit(); lamp.Commit();
         }
     }
 }

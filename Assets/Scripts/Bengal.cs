@@ -91,7 +91,7 @@ public sealed class Bengal
         }
         Resources.UnloadAsset(data);
     }
-    public void Pose(float distance, float rise, float slide, float lean)
+    public void Pose(float distance, float rise, float slide, float lean, float impact, float idle, float time)
     {
         float t = Mathf.Repeat(distance / 10.68f, 1) * frames;
         int f = (int)t % frames, g = (f + 1) % frames;
@@ -99,11 +99,15 @@ public sealed class Bengal
         float Y(int a) => Mathf.Lerp(lift[a, f], lift[a, g], t);
         Quaternion Q(int a, int j) => Quaternion.Slerp(clips[a, f, j], clips[a, g, j], t);
         body.localPosition = Vector3.up * Mathf.Lerp(Mathf.Lerp(Y(0), Y(1), rise), Y(2), slide);
-        body.localScale = new Vector3(1, 1 - .25f * slide, 1);
+        float breath = idle * Mathf.Sin(time * 2.45f);
+        body.localScale = new Vector3(1 + .025f * impact, 1 - .25f * slide - .068f * impact + breath * .012f, 1);
         body.localRotation = Quaternion.Euler(0, -90 + lean * 13, 0);
         for (int i = 0; i < bone.Length; i++)
             bone[i].localRotation = Quaternion.Slerp(Quaternion.Slerp(Q(0, i), Q(1, i), rise), Q(2, i), slide);
-        bone[3].localRotation *= Quaternion.Euler(0, lean * 9, 0);
+        bone[3].localRotation *= Quaternion.Euler(lean * 4, lean * 9 + idle * 8 * Mathf.Sin(time * .83f), breath * 2 - impact * 4);
+        bone[2].localRotation *= Quaternion.Euler(0, lean * 4, breath * 1.4f);
+        for (int i = 4; i < 8; i++)
+            bone[i].localRotation *= Quaternion.Euler(0, -lean * (i-2) * 2.6f + idle * 8 * Mathf.Sin(time * 1.9f-i*.5f), impact * 3);
     }
 }
 }
