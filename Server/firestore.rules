@@ -12,6 +12,7 @@ service cloud.firestore {
         && data.best <= 1000000 && data.gifts is int && data.gifts >= 0 && data.gifts <= 100000;
     }
     match /runners/{id} {
+      allow delete: if user() && id == me() && (!exists(player(id)) || resource.data.uid == request.auth.uid);
       allow get: if user();
       allow list: if user() && request.query.limit <= 10;
       allow create: if user() && id == me() && valid() && request.resource.data.uid == request.auth.uid
@@ -25,6 +26,7 @@ service cloud.firestore {
           && request.resource.data.best == resource.data.best));
     }
     match /claims/{uid} {
+      allow delete: if user() && request.auth.uid == uid && !existsAfter(player(me()));
       allow get: if user() && request.auth.uid == uid;
       allow create: if user() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['inviter'])
         && request.resource.data.inviter.matches('^[A-Z0-9]{10}$') && request.resource.data.inviter != me()

@@ -95,7 +95,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         book.Save();
         LogEvent("run_end",Metres);
         mode = Mode.Result;
-        if(complete&&!book.adFree)ads.AfterRun();
+        if(!release&&complete&&!book.adFree)ads.AfterRun();
     }
     void OnDestroy()
     {
@@ -363,7 +363,7 @@ public sealed partial class DumnaGame : MonoBehaviour
             }
             if(Btn("SETTINGS",253,y+135,107,55)){back=mode;mode=Mode.Settings;}
             Text(!accessible?"Reach this jungle during a run to unlock it free":challenge==0?"Swipe to steer, jump or duck":challenge==1?"Finish 800 m for 60 extra coins":"Survive 60 seconds for 20 extra coins",20,y+192,350,32,12,white);
-            if(!ads.online&&!book.adFree){
+            if(!release&&!ads.online&&!book.adFree){
                 Panel(35,H-69,320,50,dark);
                 Text("DEMO AD",40,H-64,84,40,12,honey);
                 Text("Explore four wild jungles",123,H-64,229,40,13,white);
@@ -390,8 +390,13 @@ public sealed partial class DumnaGame : MonoBehaviour
             if(Btn("Sound effects      "+(sound?"ON":"OFF"),38,y+182,314,48))sound=!sound;
             if(Btn("Swipe sensitivity      "+(responsive?"HIGH":"NORMAL"),38,y+237,314,48))responsive=!responsive;
             if(Btn("Steady camera      "+(steady?"ON":"OFF"),38,y+292,314,48))steady=!steady;
+            if(release){
+                if(Btn("PRIVACY AND SUPPORT",38,y+347,314,48))Application.OpenURL(PrivacyPage);
+                Text("Manage online data under Camp / Privacy.",25,y+397,340,46,12,mint);
+            }else{
             if(Btn("Google test ads      "+(ads.online?"ON":"OFF"),38,y+347,314,48))ads.Connect(!ads.online);
             Text("ON connects to Google for this session.\nOFF uses local demos. No real ad revenue.",25,y+397,340,46,12,mint);
+            }
             if(Btn("Hints "+(hints?"on":"off"),38,y+447,96,46))hints=!hints;
             if(Btn(fps==3?"Auto FPS":targets[fps]+" FPS",140,y+447,103,46))fps=(fps+1)%4;
             if(Btn(haptics?"Buzz on":"Buzz off",249,y+447,103,46))haptics=!haptics;
@@ -410,7 +415,7 @@ public sealed partial class DumnaGame : MonoBehaviour
             {
                 if(end){ResetTrail();mode=Mode.Run;LogEvent("run_start",selected);}else Resume();
             }
-            if(end&&!doubled&&trail.paws>0){
+            if(!release&&end&&!doubled&&trail.paws>0){
                 if(Btn("WATCH DEMO AD   /   DOUBLE COINS",39,y+213,312,55))ads.Begin(true);
             }else Text(doubled?"DOUBLE COINS CLAIMED":"BEST   "+best+" m",38,y+213,314,55,15,honey);
             if(end&&trail.dead&&written>=2){

@@ -86,7 +86,8 @@ public sealed partial class DumnaGame
         Text(CrashTip(),20,y+64,350,24,14,Color.white);
         Text("3 seconds of protection   /   Once per run",20,y+90,350,24,14,mint);
         Text("AVAILABLE   "+purse+" COINS",20,y+115,350,24,13,honey);
-        if(Btn("WATCH TEST AD   /   EXTRA LIFE",32,y+152,326,52,true)){ads.Begin(true);return;}
+        if(release)Text("Spend coins to return to the trail.",26,y+152,338,52,16,mint);
+        if(!release&&Btn("WATCH TEST AD   /   EXTRA LIFE",32,y+152,326,52,true)){ads.Begin(true);return;}
         if(Btn(purse>=25?"CONTINUE    /    25 COINS":"NEED 25 COINS TO CONTINUE",32,y+216,326,51)&&book.Rescue(trail)){
             book.Save();Resume();return;
         }

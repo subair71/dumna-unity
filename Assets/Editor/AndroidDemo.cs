@@ -30,7 +30,10 @@ public sealed class AndroidDemo : IPostGenerateGradleAndroidProject
             Entry("gcm_defaultSenderId",config.project_info.project_number);
             Entry("google_storage_bucket",config.project_info.storage_bucket);
         }
-        Entry("dumna_play_key",System.Environment.GetEnvironmentVariable("DUMNA_PLAY_PUBLIC_KEY"));
+        if(UnityEditor.EditorUserBuildSettings.buildAppBundle){
+            if(string.IsNullOrWhiteSpace(json))throw new BuildFailedException("Firebase client required for Play bundle");
+            Entry("dumna_distribution","play");
+        }else Entry("dumna_play_key",System.Environment.GetEnvironmentVariable("DUMNA_PLAY_PUBLIC_KEY"));
         var path=Path.Combine(src,"res","values");
         Directory.CreateDirectory(path);strings.Save(Path.Combine(path,"dumna_config.xml"));
     }
@@ -40,16 +43,21 @@ public sealed class AndroidDemo : IPostGenerateGradleAndroidProject
         string src=Path.Combine(path,"src","main");
         var dest=Path.Combine(src,"java","com","bilvok","dumna");
         Directory.CreateDirectory(dest);
-        File.Copy(Path.GetFullPath("Native/DumnaAds.java"),Path.Combine(dest,"DumnaAds.java"),true);
-        File.Copy(Path.GetFullPath("Native/JungleServices.java"),Path.Combine(dest,"JungleServices.java"),true);
+        bool play=UnityEditor.EditorUserBuildSettings.buildAppBundle;
+        if(play){
+            File.Delete(Path.Combine(dest,"DumnaAds.java"));
+        }else File.Copy(Path.GetFullPath("Native/DumnaAds.java"),Path.Combine(dest,"DumnaAds.java"),true);
+        string service=File.ReadAllText("Native/JungleServices.java");
+        if(play)service=System.Text.RegularExpressions.Regex.Replace(service,@"(?s)// BEGIN_BILLING.*?// END_BILLING","");
+        File.WriteAllText(Path.Combine(dest,"JungleServices.java"),service);
         ServiceValues(src);
         string gradle=Path.Combine(path,"build.gradle");
-        if(!File.ReadAllText(gradle).Contains("com.google.android.gms:play-services-ads:"))
+        if(!play&&!File.ReadAllText(gradle).Contains("com.google.android.gms:play-services-ads:"))
             File.AppendAllText(gradle,"\ndependencies { implementation 'com.google.android.gms:play-services-ads:24.9.0' }\n");
-        if(!File.ReadAllText(gradle).Contains("com.android.billingclient:billing:"))
+        if(!play)File.AppendAllText(gradle,"\ndependencies { implementation 'com.android.billingclient:billing:8.3.0' }\n");
+        if(!File.ReadAllText(gradle).Contains("com.google.firebase:firebase-bom:"))
             File.AppendAllText(gradle,@"
 dependencies {
-    implementation 'com.android.billingclient:billing:8.3.0'
     implementation platform('com.google.firebase:firebase-bom:34.6.0')
     implementation 'com.google.firebase:firebase-analytics'
     implementation 'com.google.firebase:firebase-auth'
@@ -69,7 +77,7 @@ dependencies {
         const string id="com.google.android.gms.ads.APPLICATION_ID";
         foreach(var e in app.Elements("meta-data"))
             if((string)e.Attribute(android+"name")==id){e.Remove();break;}
-        app.Add(new XElement("meta-data",new XAttribute(android+"name",id),
+        if(!play)app.Add(new XElement("meta-data",new XAttribute(android+"name",id),
             new XAttribute(android+"value","ca-app-pub-3940256099942544~3347511713")));
         if(doc.Root.GetNamespaceOfPrefix("tools")==null)doc.Root.SetAttributeValue(XNamespace.Xmlns+"tools",tools.NamespaceName);
         doc.Root.AddFirst(new XElement("uses-permission",new XAttribute(android+"name","com.google.android.gms.permission.AD_ID"),new XAttribute(tools+"node","remove")));

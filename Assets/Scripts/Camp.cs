@@ -12,7 +12,7 @@ public sealed partial class DumnaGame
         Panel(14,y,362,552,dark);
         Text("TRAIL CAMP",21,y+10,348,45,27,honey);
         Text("LEVEL "+book.Level+"     /     "+purse+" COINS     /     "+book.metres+" m",20,y+57,350,24,14,mint);
-        for(int i=0;i<4;i++)if(Btn(pages[i],24+86*i,y+92,82,43,i==section)){section=i;notice="";confirmRestore=false;}
+        for(int i=0;i<4;i++)if(Btn(release&&i==3?"PRIVACY":pages[i],24+86*i,y+92,82,43,i==section)){section=i;confirmDelete=false;notice="";confirmRestore=false;}
         if(section==0){
             Text("DAILY VISIT    /    "+book.consecutive+" DAYS",24,y+151,342,30,16,Color.white);
             bool available=book.gift<book.day;
@@ -38,7 +38,7 @@ public sealed partial class DumnaGame
             Text("Best 60 seconds    /    "+book.bestTrial+" m",25,y+410,340,27,16,mint);
         }
         if(section==2)Shop(y);
-        if(section==3)SyncMenu(y);
+        if(section==3){if(release)PrivacyMenu(y);else SyncMenu(y);}
         Text(notice,23,y+439,344,39,13,honey);
         if(Btn("BACK TO TRAIL",31,y+486,328,49,true))HomeMenu();
     }

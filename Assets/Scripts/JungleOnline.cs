@@ -4,6 +4,25 @@ namespace Dumna
 public sealed partial class DumnaGame
 {
     int services;
+    bool release=true, confirmDelete;
+    const string PrivacyPage="https://dumna-privacy.subair-info7.chatgpt.site/";
+    void PrivacyMenu(float y){
+        Text("PLAYER PRIVACY",20,y+139,350,35,19,honey);
+        Text("Running and rewards work offline. Ranking shares\nyour guest ID, best distance and referral activity.",22,y+180,346,54,13,mint);
+        if(Btn("PRIVACY POLICY AND SUPPORT",31,y+242,328,44))Application.OpenURL(PrivacyPage);
+        if(Btn(confirmDelete?"CONFIRM DELETE GUEST":"DELETE ONLINE PROFILE",31,y+297,328,44)){
+            if(!confirmDelete){confirmDelete=true;notice="Tap again to permanently delete online data.";}
+            else{
+                confirmDelete=false;
+#if UNITY_ANDROID && !UNITY_EDITOR
+                if(HasFirebase){notice="Deleting online profile...";nativeServices.CallStatic("removeGuest");}
+                else notice="Use Privacy for deletion help";
+#endif
+            }
+        }
+        Text("Deletes the guest account, score and referral record.\nLocal progress stays on this device.",20,y+349,350,50,13,Color.white);
+        if(confirmDelete&&Btn("CANCEL",70,y+400,250,36)){confirmDelete=false;notice="";}
+    }
     bool metrics;
     string[] leaders=new string[0];
     string myCode="",inputCode="",priceAds="",pricePack="";
@@ -20,6 +39,7 @@ public sealed partial class DumnaGame
             nativeServices=new AndroidJavaClass("com.bilvok.dumna.JungleServices");
             using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
                 gameActivity=player.GetStatic<AndroidJavaObject>("currentActivity");
+            release=nativeServices.CallStatic<bool>("isPlay",gameActivity);
             services=nativeServices.CallStatic<int>("start",gameActivity,metrics);
         }catch(System.Exception){services=0;}
 #endif
@@ -42,6 +62,10 @@ public sealed partial class DumnaGame
             for(int i=0;i<8;i++){
                 string line=nativeServices.CallStatic<string>("poll");
                 if(string.IsNullOrEmpty(line))break;
+                if(line=="removed"){
+                    leaders=new string[0];myCode=inputCode="";book.referralTotal=0;book.Save();
+                    notice="No online profile remains";
+                }
                 if(line.StartsWith("msg:"))notice=line.Substring(4);
                 if(line.StartsWith("price:dumna_remove_ads:"))priceAds=line.Substring(line.LastIndexOf(':')+1);
                 if(line.StartsWith("price:dumna_starter:"))pricePack=line.Substring(line.LastIndexOf(':')+1);
@@ -101,6 +125,20 @@ public sealed partial class DumnaGame
 #endif
     }
     void Shop(float y){
+        if(release){
+            Text("JUNGLE STORE",20,y+145,350,30,18,honey);
+            if(Btn("TIGER SKINS    /    "+purse+" COINS",31,y+188,328,48,true)){page=2;mode=Mode.Den;return;}
+            if(Btn("UPGRADE SKILLS",31,y+246,328,47)){page=1;mode=Mode.Den;return;}
+            Text("Optional Firebase Analytics uses an installation ID,\ndevice information and events to measure play.",19,y+303,352,53,13,mint);
+            if(Btn(metrics?"TURN ANALYTICS OFF":"TURN ANALYTICS ON",31,y+366,328,47)){
+                if(!HasFirebase){notice="Analytics unavailable";return;}
+                metrics=!metrics;PlayerPrefs.SetInt("metrics",metrics?1:0);PlayerPrefs.Save();
+#if UNITY_ANDROID && !UNITY_EDITOR
+                nativeServices.CallStatic("consent",metrics);
+#endif
+            }
+            return;
+        }
         Text(PlayStore?"GOOGLE PLAY":"TEST STORE    /    NO REAL PAYMENTS",21,y+143,348,31,14,mint);
         if(Btn("TIGER SKINS    /    "+purse+" COINS",31,y+179,328,43,true)){page=2;mode=Mode.Den;return;}
         string first=book.adFree?(PlayStore?"ADS REMOVED":"RESTORE TEST ADS"):PlayStore?"REMOVE ADS    "+priceAds:"TEST REMOVE ADS";

@@ -7,7 +7,9 @@ import com.google.firebase.FirebaseApp;
 import com.google.firebase.analytics.FirebaseAnalytics;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.*;
+// BEGIN_BILLING
 import com.android.billingclient.api.*;
+// END_BILLING
 import java.util.*;
 import java.security.*;
 import java.security.spec.X509EncodedKeySpec;
@@ -20,26 +22,57 @@ public final class JungleServices {
     private static volatile boolean optIn;
     private static FirebaseAuth auth;
     private static FirebaseFirestore db;
+// BEGIN_BILLING
     private static BillingClient billing;
     private static String publicKey="";
     private static final String[] ids={"dumna_remove_ads","dumna_starter"};
     private static final Map<String,ProductDetails> products=new ConcurrentHashMap<>();
+// END_BILLING
     private static final ConcurrentLinkedQueue<String> queue=new ConcurrentLinkedQueue<>();
+// BEGIN_BILLING
     private static final Set<String> checking=Collections.synchronizedSet(new HashSet<>());
+// END_BILLING
     private static String value(Activity a,String key){
         int id=a.getResources().getIdentifier(key,"string",a.getPackageName());
         return id==0?"":a.getString(id);
     }
+    public static boolean isPlay(Activity a){return "play".equals(value(a,"dumna_distribution"));}
+    private static volatile boolean removing;
+    public static void removeGuest(){
+        if(removing)return;
+        auth=FirebaseAuth.getInstance();
+        com.google.firebase.auth.FirebaseUser guest=auth.getCurrentUser();
+        if(guest==null){queue.offer("removed");return;}
+        removing=true;
+        String uid=guest.getUid();
+        db=FirebaseFirestore.getInstance();
+        WriteBatch batch=db.batch();
+        batch.delete(db.collection("runners").document(uid.substring(0,10).toUpperCase(Locale.US)));
+        batch.delete(db.collection("claims").document(uid));
+        batch.commit().continueWithTask(done->{
+            if(!done.isSuccessful())throw new IllegalStateException("Profile deletion failed");
+            return guest.delete();
+        }).addOnCompleteListener(task->{
+            removing=false;
+            if(task.isSuccessful()){queue.clear();queue.offer("removed");}
+            else error("Retry online or use Privacy for help");
+        });
+    }
     public static int start(Activity a,boolean consent){
+        int flags=0;
+// BEGIN_BILLING
         publicKey=value(a,"dumna_play_key");
-        int flags=publicKey.isEmpty()?0:2;
+        flags=publicKey.isEmpty()?0:2;
+// END_BILLING
         if(!value(a,"google_app_id").isEmpty()){
             if(FirebaseApp.initializeApp(a)!=null){
                 analytics=FirebaseAnalytics.getInstance(a);consent(consent);
                 flags|=1;
             }
         }
+// BEGIN_BILLING
         if((flags&2)!=0)a.runOnUiThread(()->connect(a));
+// END_BILLING
         return flags;
     }
     public static void consent(boolean on){
@@ -51,6 +84,7 @@ public final class JungleServices {
     }
     public static String poll(){String s=queue.poll();return s==null?"":s;}
     private static void error(String s){queue.offer("msg:"+s);}
+// BEGIN_BILLING
     private static void connect(Activity a){
         if(billing!=null&&billing.isReady()){restore();return;}
         billing=BillingClient.newBuilder(a.getApplicationContext())
@@ -120,9 +154,16 @@ public final class JungleServices {
             }
         }
     }
-    public static void stop(){if(billing!=null){billing.endConnection();billing=null;}products.clear();}
+
+// END_BILLING
+    public static void stop(){
+        // BEGIN_BILLING
+        if(billing!=null){billing.endConnection();billing=null;}products.clear();
+        // END_BILLING
+    }
     // Public scores are pseudonymous. No email, contacts or advertising identifiers.
     public static void rank(int best,String invite){
+        if(removing){error("Deleting profile");return;}
         if(analytics==null){error("Firebase is not configured");return;}
         auth=FirebaseAuth.getInstance();db=FirebaseFirestore.getInstance();
         if(auth.getCurrentUser()!=null){post(best,invite);return;}
