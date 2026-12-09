@@ -42,7 +42,7 @@ public sealed partial class DumnaGame
             Flights(now);
             if (game.resume > 0)
             {
-                ui.Panel(135, H / 2 - 60, 120, 120, night, 60);
+                ui.Glass(135, H / 2 - 60, 120, 120, 60);
                 ui.Shadowed(CeilToInt(game.resume).ToString(), 135, H / 2 - 60, 120, 120, 64, honey);
                 return;
             }
@@ -102,7 +102,7 @@ public sealed partial class DumnaGame
         float Power(float x, IconArt.Id id, Color c, float left, float total)
         {
             if (left <= 0) return x;
-            ui.Panel(x, 96, 48, 54, night, 14);
+            ui.Glass(x, 96, 48, 54, 14);
             ui.Icon(id, x + 9, 100, 30, c);
             ui.Bar(x + 7, 137, 34, 6, left / total, c);
             return x + 54;
@@ -113,7 +113,7 @@ public sealed partial class DumnaGame
             float age = now - markAt;
             if (fresh)
             {
-                ui.Panel(70, 168, 250, 50, night, 16);
+                ui.Glass(70, 168, 250, 50, 16);
                 ui.Text("UNLOCKED", 70, 168, 250, 22, 13, mint);
                 ui.Text(game.newMap, 70, 186, 250, 30, 20, Ui.Jungle[trail.zone], TextAnchor.MiddleCenter, true);
             }

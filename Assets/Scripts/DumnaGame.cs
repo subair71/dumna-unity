@@ -17,6 +17,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     DenView den;
     CampView camp;
     readonly Ui ui = new Ui();
+    readonly Frost frost = new Frost();
     readonly Settings prefs = new Settings();
     readonly Performance performance = new Performance();
     readonly Journal book = new Journal();
@@ -89,6 +90,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         cat?.Dispose();
         ads.Dispose();
         clouds?.Restore();
+        frost.Dispose();
         ui.Dispose();
     }
     void OnApplicationPause(bool paused)
@@ -181,8 +183,12 @@ public sealed partial class DumnaGame : MonoBehaviour
         trail.crash == Token.Log ? "Swipe up to jump over low obstacles" : "Change lanes to dodge boulders";
 
     // ---- Frame loop ----
+    // Menu panels sit over a blurred scene; home, the run and replays keep the live view. Off on LOW graphics.
+    bool Frosted => prefs.quality > 0 && mode != Mode.Home && mode != Mode.Run && mode != Mode.Replay;
     void Update()
     {
+        frost.Set(eye, Frosted);
+        frost.Blur();
         PollStore();
         ads.Banner(mode == Mode.Home && !ads.active && !book.adFree);
         AudioListener.pause = !prefs.sound || !focused || ads.active || mode == Mode.Pause || mode == Mode.Settings;
@@ -309,6 +315,16 @@ public sealed partial class DumnaGame : MonoBehaviour
         float t = SmoothStep(0, 1, Clamp01((Time.unscaledTime - shownAt) / .22f));
         ui.alpha = ads.active ? 1 : t;
         ui.sound = prefs.sound;
+        ui.frosted = frost.On;
+        if (frost.On)
+        {
+            GUI.matrix = Matrix4x4.identity;
+            var full = new Rect(0, 0, Screen.width, Screen.height);
+            if (frost.Ready) GUI.DrawTexture(full, frost.Texture);
+            else GUI.DrawTexture(full, Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0, Ui.Dark, 0, 0);
+            // Darken slightly so white text keeps its contrast on bright skies.
+            GUI.DrawTexture(full, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0, .03f, .02f, .28f), 0, 0);
+        }
         float H = ui.Begin(ads.active ? 0 : (1 - t) * 14);
         if (ads.active) { adView.Draw(H); return; }
         Current.Draw(H);

@@ -13,7 +13,7 @@ namespace UnityEngine
     public class Coroutine { }
     public class GameObject : Object { public GameObject(string n) { } public Transform transform = new Transform(); public bool activeSelf; public void SetActive(bool v) { } public T AddComponent<T>() where T : Component, new() => new T(); }
     public class Transform : Component { public Vector3 position, localPosition, localScale; public Quaternion rotation, localRotation; public void SetPositionAndRotation(Vector3 p, Quaternion q) { } public void LookAt(Vector3 p) { } public void Rotate(float x, float y, float z) { } public void SetParent(Transform t, bool w) { } }
-    public class Camera : Behaviour { public float nearClipPlane, farClipPlane, fieldOfView, aspect = .46f; public CameraClearFlags clearFlags; public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(Screen.width * .5f, Screen.height * .38f, 5); }
+    public class Camera : Behaviour { public RenderTexture targetTexture; public float nearClipPlane, farClipPlane, fieldOfView, aspect = .46f; public CameraClearFlags clearFlags; public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(Screen.width * .5f, Screen.height * .38f, 5); }
     public enum CameraClearFlags { Skybox }
     public class AudioClip : Object { public static AudioClip Create(string n, int len, int ch, int f, bool s) => new AudioClip(); public bool SetData(float[] d, int o) => true; }
     public class AudioSource : Behaviour { public float spatialBlend; public bool ignoreListenerPause, playOnAwake; public void PlayOneShot(AudioClip c, float v) { } }
@@ -29,6 +29,13 @@ namespace UnityEngine
         public void SetPixels32(Color32[] c) { pixels = c; }
         public void Apply() { } public void Apply(bool a, bool b) { }
     }
+    public class RenderTexture : Texture
+    {
+        public readonly int width, height; public RenderTexture(int w, int h, int d) { width = w; height = h; }
+        public void Release() { }
+        public static RenderTexture GetTemporary(int w, int h, int d) => new RenderTexture(w, h, d); public static void ReleaseTemporary(RenderTexture t) { }
+    }
+    public static class Graphics { public static void Blit(Texture a, RenderTexture b) { } }
     public enum TextureFormat { RGBA32 }
     public enum TextureWrapMode { Clamp }
     public enum FilterMode { Point, Bilinear, Trilinear }
@@ -73,6 +80,7 @@ namespace UnityEngine
     public struct Matrix4x4
     {
         public float tx, ty, s, angle, px, py;
+        public static Matrix4x4 identity => new Matrix4x4 { s = 1 };
         public static Matrix4x4 TRS(Vector3 p, Quaternion q, Vector3 sc) => new Matrix4x4 { tx = p.x, ty = p.y, s = sc.x };
     }
     public struct Resolution { public RefreshRate refreshRateRatio; }
@@ -120,8 +128,8 @@ namespace UnityEngine
     public static class GUI
     {
         public static Color color = Color.white; public static Matrix4x4 matrix = Matrix4x4.TRS(default, default, Vector3.one); public static GUISkin skin = new GUISkin();
-        public static void DrawTexture(Rect r, Texture t) => Record.Draw(r, (Texture2D)t, color, 0);
-        public static void DrawTexture(Rect r, Texture t, ScaleMode m, bool a, float ar, Color c, float bw, float br) => Record.Draw(r, (Texture2D)t, c, br);
+        public static void DrawTexture(Rect r, Texture t) => Record.Draw(r, t, color, 0, 0);
+        public static void DrawTexture(Rect r, Texture t, ScaleMode m, bool a, float ar, Color c, float bw, float br) => Record.Draw(r, t, c, bw, br);
         public static void Label(Rect r, string s, GUIStyle st) => Record.Label(r, s, st);
         public static bool Button(Rect r, GUIContent c, GUIStyle s) => false;
         public static string TextField(Rect r, string s, int max) { Record.Field(r, s); return s; }
@@ -143,10 +151,12 @@ namespace UnityEngine
                 ["angle"] = m.angle, ["px"] = m.tx + m.px * m.s, ["py"] = m.ty + m.py * m.s };
         }
         static float[] C(Color c) => new[] { c.r, c.g, c.b, c.a };
-        public static void Draw(Rect r, Texture2D t, Color c, float radius)
+        public static void Draw(Rect r, Texture tex, Color c, float border, float radius)
         {
-            var d = Box(r); d["kind"] = t == Texture2D.whiteTexture ? "rect" : "tex"; d["tex"] = t.id; d["color"] = C(c); d["radius"] = radius * GUI.matrix.s;
-            Textures[t.id] = t; Calls.Add(d);
+            var d = Box(r); d["color"] = C(c); d["radius"] = radius * GUI.matrix.s; d["border"] = border * GUI.matrix.s;
+            if (tex is Texture2D t) { d["kind"] = t == Texture2D.whiteTexture ? "rect" : "tex"; d["tex"] = t.id; Textures[t.id] = t; }
+            else d["kind"] = "blur";
+            Calls.Add(d);
         }
         public static void Label(Rect r, string s, GUIStyle st)
         {

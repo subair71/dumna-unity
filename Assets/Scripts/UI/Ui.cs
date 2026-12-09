@@ -18,11 +18,13 @@ sealed class Ui
     public static readonly Color[] Jungle = {
         new Color(.22f, .64f, .72f), new Color(.55f, .76f, .26f), new Color(.2f, .62f, .52f), new Color(.64f, .44f, .92f)
     };
-    static readonly Color Idle = new Color(.13f, .23f, .2f, .96f);
+    static readonly Color Idle = new Color(.08f, .17f, .14f, .8f);
     const int MinText = 13;
 
     GUIStyle display, copy, button;
-    Texture2D fade;
+    Texture2D fade, sheen;
+    // True while the frosted backdrop is drawn; glass is lighter over blur and darker over the live scene.
+    public bool frosted;
     readonly Texture2D[] icons = new Texture2D[IconArt.Count];
     AudioSource clicks;
     AudioClip tick;
@@ -59,6 +61,36 @@ sealed class Ui
         GUI.color = Color.white;
         GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Fade(c), 0,
                         radius < 0 ? Min(13, h * .2f) : radius);
+    }
+    public void Outline(float x, float y, float w, float h, Color c, float radius, float width = 1.4f)
+    {
+        GUI.color = Color.white;
+        GUI.DrawTexture(new Rect(x, y, w, h), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, Fade(c), width, radius);
+    }
+    // Glass card: soft shadow, translucent fill, a sheen across the top and a bright hairline edge.
+    public void Glass(float x, float y, float w, float h, float radius = 22)
+    {
+        Panel(x, y + 6, w, h, new Color(0, 0, 0, frosted ? .18f : .3f), radius);
+        Panel(x, y, w, h, frosted ? new Color(.85f, 1, .95f, .13f) : new Color(.02f, .07f, .06f, .58f), radius);
+        Sheen(x, y, w, Min(h * .45f, 120), radius, frosted ? .16f : .09f);
+        Outline(x, y, w, h, new Color(1, 1, 1, frosted ? .32f : .2f), radius);
+    }
+    // Recessed glass row inside a card.
+    public void Inset(float x, float y, float w, float h, float radius = 14)
+    {
+        Panel(x, y, w, h, new Color(0, 0, 0, frosted ? .16f : .32f), radius);
+        Outline(x, y, w, h, new Color(1, 1, 1, .1f), radius, 1);
+    }
+    void Sheen(float x, float y, float w, float h, float radius, float strength)
+    {
+        if (!sheen)
+        {
+            sheen = new Texture2D(1, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            // Rows start at the bottom: brightest at the top edge, gone by the bottom of the band.
+            for (int i = 0; i < 32; i++) sheen.SetPixel(0, i, new Color(1, 1, 1, Pow(i / 31f, 2.2f)));
+            sheen.Apply();
+        }
+        GUI.DrawTexture(new Rect(x, y, w, h), sheen, ScaleMode.StretchToFill, true, 0, Fade(new Color(1, 1, 1, strength)), 0, radius);
     }
     public void Text(string s, float x, float y, float w, float h, int size, Color c,
                      TextAnchor align = TextAnchor.MiddleCenter, bool big = false)
@@ -110,6 +142,19 @@ sealed class Ui
         Coin(x, y + (h - size * 1.25f) / 2, size * 1.25f);
         Text(amount.ToString(), x + size * 1.45f, y, 200, h, size, c, align, true);
     }
+    // Button face: solid honey for the main action, glass for everything else.
+    void Face(float x, float y, float w, float h, float radius, bool hot, bool held)
+    {
+        Panel(x, y + 3, w, h, new Color(0, 0, 0, hot ? .35f : .22f), radius);
+        if (hot)
+        {
+            Panel(x, y, w, h, held ? Color.Lerp(Honey, Color.black, .18f) : Honey, radius);
+            Sheen(x, y, w, h * .5f, radius, .35f);
+            return;
+        }
+        Panel(x, y, w, h, frosted ? new Color(1, 1, 1, held ? .2f : .1f) : held ? Dark : Idle, radius);
+        Outline(x, y, w, h, new Color(1, 1, 1, frosted ? .26f : .14f), radius, 1.2f);
+    }
     bool Held(Rect r) => Input.GetMouseButton(0) && r.Contains(Event.current.mousePosition);
     bool Hit(Rect r)
     {
@@ -122,8 +167,7 @@ sealed class Ui
         var r = new Rect(x, y, w, h);
         bool held = Held(r);
         float inset = held ? 2 : 0;
-        Panel(x + inset, y + inset + 3, w - 2 * inset, h - 2 * inset, Ink);
-        Panel(x + inset, y + inset, w - 2 * inset, h - 2 * inset, held ? Color.Lerp(hot ? Honey : Idle, Color.black, .18f) : hot ? Honey : Idle);
+        Face(x + inset, y + inset, w - 2 * inset, h - 2 * inset, Min(13, h * .28f), hot, held);
         Text(s, x, y + inset, w, h, h >= 52 ? 19 : 15, hot ? Dark : Color.white, TextAnchor.MiddleCenter, true);
         return Hit(r);
     }
@@ -133,9 +177,8 @@ sealed class Ui
         var r = new Rect(x, y, w, h);
         bool held = Held(r);
         float inset = held ? 3 : 0;
-        Color face = hot ? Honey : Idle, ink = hot ? Dark : Color.white;
-        Panel(x + inset, y + inset + 4, w - 2 * inset, h - 2 * inset, Ink, h * .3f);
-        Panel(x + inset, y + inset, w - 2 * inset, h - 2 * inset, held ? Color.Lerp(face, Color.black, .18f) : face, h * .3f);
+        Color ink = hot ? Dark : Color.white;
+        Face(x + inset, y + inset, w - 2 * inset, h - 2 * inset, h * .3f, hot, held);
         float icon = h * .42f;
         int size = (int)(h * .36f);
         display.fontSize = size;
@@ -150,7 +193,11 @@ sealed class Ui
         var r = new Rect(x, y, size, size + (label != null ? 18 : 0));
         bool held = Held(r);
         float s = held ? size * .92f : size, o = (size - s) / 2;
-        if (plate) Panel(x + o, y + o, s, s, held ? Dark : Night, s / 2);
+        if (plate)
+        {
+            Panel(x + o, y + o, s, s, frosted ? new Color(1, 1, 1, held ? .2f : .1f) : held ? Dark : new Color(.02f, .07f, .06f, .62f), s / 2);
+            Outline(x + o, y + o, s, s, new Color(1, 1, 1, .22f), s / 2, 1.2f);
+        }
         float icon = s * .56f;
         Icon(id, x + (size - icon) / 2, y + (size - icon) / 2, icon, tint);
         if (dot) { Panel(x + size * .74f, y + size * .04f, 12, 12, Ruby, 6); }
@@ -200,6 +247,7 @@ sealed class Ui
     public void Dispose()
     {
         if (fade) Object.Destroy(fade);
+        if (sheen) Object.Destroy(sheen);
         foreach (var t in icons) if (t) Object.Destroy(t);
         if (tick) Object.Destroy(tick);
     }

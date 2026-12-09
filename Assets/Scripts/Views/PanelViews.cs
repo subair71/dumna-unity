@@ -22,7 +22,7 @@ public sealed partial class DumnaGame
         void Pause(float H)
         {
             float y = H * .5f - 170;
-            ui.Panel(20, y, 350, 330, dark, 22);
+            ui.Glass(20, y, 350, 330);
             ui.Shadowed("PAUSED", 20, y + 14, 350, 54, 34, honey);
             ui.Text(game.Metres + " m", 20, y + 70, 350, 44, 34, Color.white, TextAnchor.MiddleCenter, true);
             ui.Coins(trail.paws, 150, y + 114, 30, 18, Color.white);
@@ -38,9 +38,9 @@ public sealed partial class DumnaGame
         void Result(float H)
         {
             float age = Age, grow = SmoothStep(0, 1, Clamp01((age - .15f) / .9f));
-            if (game.record) Confetti(H, age);
             float y = H * .5f - 252;
-            ui.Panel(20, y, 350, 504, dark, 22);
+            if (game.record) Confetti(H, age, y, y + 504);
+            ui.Glass(20, y, 350, 504);
             if (game.record) ui.Icon(IconArt.Id.Trophy, 167, y - 34, 56, honey);
             string title = trail.won ? "COMPLETE" : game.record ? "NEW BEST" : "TRAIL ENDED";
             ui.Shadowed(title, 20, y + 18, 350, 52, 34, honey);
@@ -79,7 +79,8 @@ public sealed partial class DumnaGame
                 if (done) ui.Icon(IconArt.Id.Star, 330, r + 2, 20, honey);
             }
         }
-        void Confetti(float H, float age)
+        // Falls around the glass card, not across its text.
+        void Confetti(float H, float age, float top, float bottom)
         {
             if (age > 4) return;
             float fade = Clamp01((4 - age) / .8f);
@@ -89,7 +90,7 @@ public sealed partial class DumnaGame
                 float x = Repeat(Sin(seed) * 43758.5f, 390);
                 float speed = 260 + Repeat(seed * 7.1f, 260);
                 float y = age * speed - Repeat(seed * 3.3f, H * .7f);
-                if (y < -20 || y > H) continue;
+                if (y < -20 || y > H || (x > 6 && x < 374 && y > top - 12 && y < bottom)) continue;
                 float sway = 14 * Sin(age * 3 + i);
                 float flip = Abs(Cos(age * 6 + i)) * 9 + 2;
                 var c = confetti[i % confetti.Length];
@@ -105,7 +106,7 @@ public sealed partial class DumnaGame
         public override void Draw(float H)
         {
             float y = H * .5f - 286;
-            Panel(20, y, 350, 572, dark);
+            ui.Glass(20, y, 350, 572);
             Text("SETTINGS", 25, y + 9, 340, 54, 29, honey);
             if (Btn("Graphics      " + Performance.Graphics[prefs.quality], 38, y + 72, 314, 48)) prefs.quality = (prefs.quality + 1) % 4;
             if (Btn("Monsoon weather      " + (prefs.weather ? "ON" : "OFF"), 38, y + 127, 314, 48)) prefs.weather = !prefs.weather;
@@ -135,7 +136,7 @@ public sealed partial class DumnaGame
         public override void Draw(float H)
         {
             float y = (H - 400) / 2;
-            ui.Panel(16, y, 358, 400, dark, 22);
+            ui.Glass(16, y, 358, 400);
             float beat = 1 + .08f * Max(0, Sin(Age * 7));
             ui.Icon(IconArt.Id.Heart, 195 - 30 * beat, y + 14 + 30 * (1 - beat), 60 * beat, Ui.Ruby);
             ui.Shadowed("CONTINUE?", 20, y + 76, 350, 46, 32, honey);
@@ -166,7 +167,7 @@ public sealed partial class DumnaGame
         public override void Draw(float H)
         {
             float y = (H - 544) / 2;
-            Panel(16, y, 358, 544, dark);
+            ui.Glass(16, y, 358, 544);
             Text("HOW TO PLAY", 20, y + 11, 350, 46, 26, honey);
             for (int i = 0; i < 6; i++)
             {

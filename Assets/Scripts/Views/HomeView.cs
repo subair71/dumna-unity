@@ -55,10 +55,10 @@ public sealed partial class DumnaGame
         }
         void TopBar()
         {
-            ui.Panel(16, 14, 44, 44, Ui.Night, 22);
+            ui.Glass(16, 14, 44, 44, 22);
             ui.Icon(IconArt.Id.Star, 22, 18, 32, honey);
             ui.Text(book.Level.ToString(), 16, 21, 44, 34, 15, dark, TextAnchor.MiddleCenter, true);
-            ui.Panel(66, 18, 132, 36, Ui.Night, 18);
+            ui.Glass(66, 18, 132, 36, 18);
             ui.Coins(purse, 72, 18, 36, 18, Color.white);
             if (ui.IconBtn(IconArt.Id.Gear, 326, 12, 48, Color.white)) game.OpenSettings();
         }
@@ -78,9 +78,9 @@ public sealed partial class DumnaGame
         void JungleCard(float y, int area, bool open)
         {
             var accent = Ui.Jungle[area];
-            ui.Panel(22, y + 3, 346, 92, Ui.Ink, 18);
-            ui.Panel(22, y, 346, 92, new Color(accent.r * .32f, accent.g * .32f, accent.b * .32f, .95f), 18);
-            ui.Panel(22, y, 8, 92, accent, 4);
+            ui.Glass(22, y, 346, 92, 18);
+            ui.Panel(22, y, 346, 92, new Color(accent.r, accent.g, accent.b, .16f), 18);
+            ui.Panel(24, y + 16, 5, 60, accent, 2.5f);
             if (ui.IconBtn(IconArt.Id.Back, 34, y + 22, 48, Color.white, null, false, false)) { game.selected = (area + 3) % 4; game.ResetTrail(); }
             if (ui.IconBtn(IconArt.Id.Next, 308, y + 22, 48, Color.white, null, false, false)) { game.selected = (area + 1) % 4; game.ResetTrail(); }
             ui.Text(Trail.Areas[area], 82, y + 12, 226, 36, 23, Color.white, TextAnchor.MiddleCenter, true);
@@ -102,7 +102,7 @@ public sealed partial class DumnaGame
         void Tabs(float bottom)
         {
             float y = bottom - 84;
-            ui.Panel(14, y - 6, 362, 82, Ui.Night, 22);
+            ui.Glass(14, y - 6, 362, 82);
             if (ui.IconBtn(IconArt.Id.Paw, 37, y, 50, Color.white, "DEN", false, false)) { book.Date(Journal.Today); game.OpenDen(0); }
             if (ui.IconBtn(IconArt.Id.Gift, 125, y, 50, honey, "CAMP", book.gift < Journal.Today || book.boxes > 0, false)) game.OpenCamp();
             if (ui.IconBtn(IconArt.Id.Wheel, 213, y, 50, Color.white, "SPIN", book.spinDay < Journal.Today, false)) game.mode = Mode.Spin;

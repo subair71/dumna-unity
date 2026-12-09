@@ -6,7 +6,7 @@ static class Preview{
   static void Set(string n,object v){var f=typeof(DumnaGame).GetField(n,F);f.SetValue(g,v is int i&&f.FieldType.IsEnum?Enum.ToObject(f.FieldType,i):v);}
   static void Call(string n)=>typeof(DumnaGame).GetMethod(n,F).Invoke(g,null);
   static void Shot(string name,int mode,float age,Action before=null){
-    Time.unscaledTime+=10; Set("mode",mode); before?.Invoke(); Call("OnGUI");
+    Time.unscaledTime+=10; Set("mode",mode); before?.Invoke(); if(mode!=1){Call("Update");Call("Update");} Call("OnGUI");
     Time.unscaledTime+=age; Record.Calls.Clear(); Call("OnGUI");
     Directory.CreateDirectory("out");
     File.WriteAllText($"out/{name}.json",JsonSerializer.Serialize(Record.Calls));
