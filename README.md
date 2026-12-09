@@ -26,7 +26,7 @@ Set UNITY_EDITOR to the full path of the editor executable if your install is el
 - **Trail.cs** owns steering, speed, timing, obstacle rows and power-ups. Tests run directly against this file.
 - **Forest.cs** builds seven reusable 20-metre sections with separate meshes for the soil, banks, wood, canopy, ferns and boulders. Track positions and the chase camera use the same centreline.
 - **Bengal.cs** loads seven skinned surfaces, a 24-joint hierarchy and three sampled actions from Resources/Wild/Bengal.bytes. The tail spans two strides. A separate groom layer carries 20,500 tufts.
-- **Monsoon.cs** varies the sunlight, fog, rain and trail smoothness with distance. **Pickups.cs** reuses collectibles and obstacles. **DumnaGame.cs** handles camera, touch input, menus and local results.
+- **Monsoon.cs** varies the sunlight, fog, rain and trail smoothness with distance. **Pickups.cs** reuses collectibles and obstacles. **DumnaGame.cs** runs the frame loop, chase camera and screen transitions. Each screen (home, run HUD, pause/result, settings, Den, Camp, ranks, spin, rescue, guide, replay, demo ad) is a `View` in **Views/** that draws itself and handles Back. **UI/Ui.cs** holds the shared palette and drawing kit, and **Settings.cs** the player options and frame-rate budget.
 - **Assets/Editor/DumnaBuild.cs** prepares the shaders and materials, then calls the Android build pipeline.
 
 ## Checks and limitations

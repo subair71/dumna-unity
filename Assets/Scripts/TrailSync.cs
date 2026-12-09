@@ -27,26 +27,6 @@ public sealed partial class DumnaGame
         PlayerPrefs.SetInt("failures",failures);
         PlayerPrefs.SetString("lastFault",type.ToString());
     }
-    void SyncMenu(float y){
-        if(busy){Text("Connecting...",28,y+206,334,54,16,mint);return;}
-        Text("Private server URL   /   HTTPS",26,y+143,338,27,14,mint);
-        hostUrl=GUI.TextField(new Rect(31,y+173,328,36),hostUrl,160).Trim().TrimEnd('/');
-        Text("Private sync key   /   32 hex digits",25,y+213,340,25,13,mint);
-        pairing=GUI.PasswordField(new Rect(31,y+242,328,36),pairing,'*',32);
-        if(Btn("NEW KEY",31,y+288,140,42)){
-            pairing=System.Guid.NewGuid().ToString("N");notice="Save your key before switching phones.";
-        }
-        if(Btn("COPY KEY",179,y+288,180,42)&&pairing.Length==32){
-            GUIUtility.systemCopyBuffer=pairing;notice="Private key copied. Keep it safe.";
-        }
-        if(Btn("SAVE",31,y+339,104,42))Request("save");
-        if(Btn(confirmRestore?"REPLACE?":"LOAD",141,y+339,106,42)){
-            if(confirmRestore)Request("load");else{confirmRestore=true;notice="Load replaces progress on this device.";}
-        }
-        if(Btn("TOP 3",253,y+339,106,42))Request("board");
-        Text(board==""?"Save shares your record under a random ID.":board,21,y+382,348,30,13,Color.white);
-        if(Btn("SEND ERROR COUNT   /   "+failures,32,y+412,326,27))Request("errors");
-    }
     void Request(string action){
         confirmRestore=false;
         if(!System.Uri.TryCreate(hostUrl,System.UriKind.Absolute,out var url)||url.Scheme!="https"||url.UserInfo!=""||url.Query!=""||url.Fragment!=""){
@@ -82,7 +62,7 @@ public sealed partial class DumnaGame
                 if(action=="load"){
                     if(r.state==null||!r.state.Valid())throw new System.FormatException();
                     // Restore only on the visible confirmation screen.
-                    if(mode!=Mode.Camp||section!=3)throw new System.OperationCanceledException();
+                    if(mode!=Mode.Camp||camp.section!=3)throw new System.OperationCanceledException();
                     r.state.Save();book.Load();cat.SetCoat(book.outfit);
                 }
                 if(action=="save"||action=="load"){
