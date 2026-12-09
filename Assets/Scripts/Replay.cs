@@ -21,7 +21,7 @@ public sealed partial class DumnaGame
         cursor=Max(0,written-100);
         while(cursor<written-2&&tape[cursor%100].time<tick-1.23f)cursor++;
         playback=tape[cursor%100].time;
-        review=new Trail(1);review.Configure(pace,book.levels);review.StartAt(selected);
+        review=new Trail(1);review.Configure(prefs.pace,book.levels);review.StartAt(selected);
         review.markers.Clear();
         foreach(var m in trail.markers)if(m.IsHazard)review.markers.Add(m);
         mode=Mode.Replay;
@@ -43,36 +43,6 @@ public sealed partial class DumnaGame
         RenderFrame();
         trail=actual;lean=savedLean;follow=savedFollow;tick=savedTick;
     }
-    int challenge,quality,fps,actualFPS;
-    bool haptics;
-    float sampleSeconds;
-    int framesSeen;
-    Wildlife wildlife;
-    static readonly string[] graphics={"LOW","MEDIUM","HIGH","ULTRA"};
-    static readonly int[] targets={30,60,90,0};
-    static readonly float[] renderScales={.68f,.81f,.91f,1f}, shadowDistances={0f,0f,25f,43f};
-    void Quality(){
-        ultra=quality>=2;
-        actualFPS=targets[fps];
-        if(actualFPS==0)actualFPS=Screen.currentResolution.refreshRateRatio.value>=89?90:60;
-        Application.targetFrameRate=actualFPS;
-        sampleSeconds=0;framesSeen=0;
-        var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
-        if(pipeline!=null){
-            pipeline.renderScale=renderScales[quality];
-            pipeline.shadowDistance=shadowDistances[quality];
-            pipeline.msaaSampleCount=quality==3?2:1;
-        }
-    }
-    void Budget(){
-        if(fps!=3)return;
-        sampleSeconds+=Time.unscaledDeltaTime;framesSeen++;
-        if(sampleSeconds<4)return;
-        if(framesSeen/sampleSeconds<actualFPS*.76f&&actualFPS>30){
-            actualFPS=actualFPS==90?60:30;Application.targetFrameRate=actualFPS;
-        }
-        sampleSeconds=0;framesSeen=0;
-    }
 #if UNITY_ANDROID && !UNITY_EDITOR
     AndroidJavaClass hapticBridge;
     AndroidJavaObject hapticHost;
@@ -80,7 +50,7 @@ public sealed partial class DumnaGame
     // JNI handles are looked up once: the old version created three Java references on every hit.
     void Pulse(){
 #if UNITY_ANDROID && !UNITY_EDITOR
-        if(!haptics)return;
+        if(!prefs.haptics)return;
         try{
             if(hapticBridge==null){
                 using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
@@ -88,7 +58,7 @@ public sealed partial class DumnaGame
                 hapticBridge=new AndroidJavaClass("com.bilvok.dumna.DumnaAds");
             }
             hapticBridge.CallStatic("pulse",hapticHost);
-        }catch(System.Exception){haptics=false;}
+        }catch(System.Exception){prefs.haptics=false;}
 #endif
     }
     void ReleasePulse(){

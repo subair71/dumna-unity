@@ -1,0 +1,67 @@
+using UnityEngine;
+namespace Dumna
+{
+public sealed partial class DumnaGame
+{
+    // Daily goals, skill upgrades and tiger coats.
+    sealed class DenView : View
+    {
+        static readonly string[] tabs = { "TODAY", "SKILLS", "SKIN STORE" };
+        public int page;
+        public DenView(DumnaGame g) : base(g) { }
+        public override void Draw(float H)
+        {
+            float y = (H - 548) / 2;
+            Panel(16, y, 358, 548, dark);
+            Text("THE DEN", 33, y + 9, 324, 46, 28, honey);
+            Text(purse + " COINS     /     " + book.runs + " RUNS", 27, y + 55, 336, 23, 14, mint);
+            for (int i = 0; i < 3; i++)
+                if (Btn(tabs[i], 31 + i * 111, y + 90, 105, 45, page == i)) page = i;
+            for (int i = 0; i < 3; i++)
+            {
+                float a = y + 150 + 91 * i;
+                Panel(30, a, 330, 82, night);
+                if (page == 0) Goal(i, a);
+                else if (page == 1) Skill(i, a);
+                else if (Coat(i, a)) return;
+            }
+            Text(page == 0 ? "Automatic rewards at run end   /   Resets 00:00 UTC" : page == 1 ? "Each upgrade adds two seconds." : "Unlocking a coat equips it immediately.",
+                 20, y + 422, 350, 24, 12, mint);
+            Text("LIFETIME   " + book.metres + " m     /     BEST CHAIN   " + book.bestChain, 20, y + 448, 350, 25, 13, Color.white);
+            if (Btn("BACK TO TRAIL", 31, y + 483, 327, 49, true)) game.HomeMenu();
+        }
+        void Goal(int i, float a)
+        {
+            int goal = book.Goal(i), value = book.progress[i];
+            bool done = (book.mask & (1 << i)) != 0;
+            Text(book.Mission(i), 43, a + 6, 223, 26, 16, Color.white, TextAnchor.MiddleLeft);
+            Text(done ? "PAID" : "+" + Journal.Prize[i] + " COINS", 249, a + 6, 98, 26, 13, honey, TextAnchor.MiddleRight);
+            Text(value + " / " + goal, 43, a + 33, 304, 20, 13, mint, TextAnchor.MiddleLeft);
+            Panel(43, a + 60, 304, 6, new Color(.15f, .26f, .23f));
+            if (value > 0) Panel(43, a + 60, 304f * value / goal, 6, done ? mint : honey);
+        }
+        void Skill(int i, float a)
+        {
+            int level = book.levels[i], cost = book.Cost(i), duration = (i == 0 ? 8 : i == 1 ? 7 : 10) + 2 * level;
+            Text(Journal.Skills[i], 42, a + 10, 167, 31, 17, Color.white, TextAnchor.MiddleLeft);
+            Text("LEVEL " + level + " / 3     " + duration + " sec", 42, a + 42, 167, 23, 13, mint, TextAnchor.MiddleLeft);
+            if (Btn(level == 3 ? "MAX" : cost + " COINS", 215, a + 17, 131, 48, level < 3 && purse >= cost) && book.Upgrade(i)) book.Save();
+        }
+        // Returns true when a coat was equipped and the screen closed.
+        bool Coat(int i, float a)
+        {
+            bool own = (book.owned & (1 << i)) != 0;
+            Text(Journal.Names[i], 42, a + 7, 170, 33, 17, Color.white, TextAnchor.MiddleLeft);
+            Panel(42, a + 47, 134, 15, i == 0 ? new Color(.86f, .36f, .08f) : i == 1 ? Color.white : honey);
+            for (int j = 0; j < 7; j++) Panel(51 + 19 * j, a + 47, 5, 15, dark);
+            string label = i == book.outfit ? "WORN" : own ? "EQUIP" : Journal.Prices[i] + " COINS";
+            if (Btn(label, 215, a + 17, 131, 48, i != book.outfit && (own || purse >= Journal.Prices[i])) && i != book.outfit && book.Equip(i))
+            {
+                game.cat.SetCoat(i); book.Save(); game.LogEvent("skin_equipped", i); game.HomeMenu();
+                return true;
+            }
+            return false;
+        }
+    }
+}
+}
