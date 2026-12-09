@@ -44,7 +44,9 @@ public sealed partial class DumnaGame
     }
     void RouteInfo(float H){
         float d=trail.distance%800;
-        string task=challenge==2?CeilToInt(Max(0,60-trail.elapsed))+" SEC":challenge==1?Max(0,800-Metres)+" m LEFT":"";
+        int left=challenge==2?CeilToInt(Max(0,60-trail.elapsed)):challenge==1?Max(0,800-Metres):-1;
+        if(taskHud.Stale(challenge*10000+left))taskHud.text=challenge==2?left+" SEC":challenge==1?left+" m LEFT":"";
+        string task=taskHud.text;
         if(task!=""){Panel(114,182,162,32,night);Text(task,114,182,162,32,15,mint);}
         string note=trail.near>0?"CLOSE CALL   +3":d>74&&d<100?"LOGS IN CENTRE   /   SWIM AT SIDES":
             d>=100&&d<140?(trail.Swim>.2f?"RIVER SWIM":"FALLEN LOGS"):

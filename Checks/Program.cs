@@ -63,6 +63,7 @@ class Checks
                 run.shield = 2;
                 run.Tick(1f / 60);
                 Require(run.markers.Count < 32 && !run.dead && run.Speed <= 22, "pool bound");
+                Require(run.markers.All(m => m.at >= run.distance - 6), "stale markers pruned");
             }
         }
         Console.WriteLine(

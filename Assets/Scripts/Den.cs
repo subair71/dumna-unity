@@ -93,12 +93,14 @@ public sealed partial class DumnaGame
         }
         if(Btn("END RUN",32,y+281,326,51))Finish();
     }
+    static int Seconds(float t)=>t>0?Min(63,CeilToInt(t)):0;
     void RunTips(float H)
     {
-        string power=(trail.protection>0?"SAFE "+CeilToInt(trail.protection)+"s    ":"")+
-            (trail.shield>0?"SHIELD "+CeilToInt(trail.shield)+"s    ":"")+
-            (trail.bonus>0?"2x "+CeilToInt(trail.bonus)+"s    ":"")+
-            (trail.magnet>0?"MAGNET "+CeilToInt(trail.magnet)+"s":"");
+        int safe=Seconds(trail.protection),shield=Seconds(trail.shield),bonus=Seconds(trail.bonus),magnet=Seconds(trail.magnet);
+        if(powerHud.Stale(safe|shield<<6|bonus<<12|magnet<<18))
+            powerHud.text=(safe>0?"SAFE "+safe+"s    ":"")+(shield>0?"SHIELD "+shield+"s    ":"")+
+                (bonus>0?"2x "+bonus+"s    ":"")+(magnet>0?"MAGNET "+magnet+"s":"");
+        string power=powerHud.text;
         if(power.Length>0){Panel(22,86,346,33,night);Text(power,22,86,346,33,13,honey);}
         if(unlocked>tick||streak>0||Repeat(trail.distance,200)<19){
             Panel(76,134,238,42,night);
