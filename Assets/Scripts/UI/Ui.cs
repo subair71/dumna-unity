@@ -22,7 +22,7 @@ sealed class Ui
     const int MinText = 13;
 
     GUIStyle display, copy, button;
-    Texture2D fade, sheen;
+    Texture2D fade, sheen, rise;
     // True while the frosted backdrop is drawn; glass is lighter over blur and darker over the live scene.
     public bool frosted;
     readonly Texture2D[] icons = new Texture2D[IconArt.Count];
@@ -131,6 +131,13 @@ sealed class Ui
         GUI.DrawTexture(new Rect(x, y, size, size), Icon(id));
         GUI.color = Color.white;
     }
+    // Horizontally mirrored icon, e.g. a left-turn arrow from the right-turn one.
+    public void Mirrored(IconArt.Id id, float x, float y, float size, Color c)
+    {
+        GUI.color = Fade(c);
+        GUI.DrawTextureWithTexCoords(new Rect(x, y, size, size), Icon(id), new Rect(1, 0, -1, 1));
+        GUI.color = Color.white;
+    }
     public void Coin(float x, float y, float size)
     {
         Icon(IconArt.Id.Coin, x, y, size, Honey);
@@ -210,6 +217,19 @@ sealed class Ui
         Panel(x, y, w, h, new Color(.15f, .26f, .23f, .9f), h / 2);
         if (fill > 0) Panel(x, y, w * Clamp01(fill), h, c, h / 2);
     }
+    // Vertical glow, strongest at the bottom edge: heat haze and fire light.
+    public void Rise(float x, float y, float w, float h, Color c)
+    {
+        if (!rise)
+        {
+            rise = new Texture2D(1, 32, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp };
+            for (int i = 0; i < 32; i++) rise.SetPixel(0, i, new Color(1, 1, 1, Pow(1 - i / 31f, 1.8f)));
+            rise.Apply();
+        }
+        GUI.color = Fade(c);
+        GUI.DrawTexture(new Rect(x, y, w, h), rise);
+        GUI.color = Color.white;
+    }
     // Dark gradient behind the top of a screen.
     public void Backdrop(float height = 287)
     {
@@ -248,6 +268,7 @@ sealed class Ui
     {
         if (fade) Object.Destroy(fade);
         if (sheen) Object.Destroy(sheen);
+        if (rise) Object.Destroy(rise);
         foreach (var t in icons) if (t) Object.Destroy(t);
         if (tick) Object.Destroy(tick);
     }

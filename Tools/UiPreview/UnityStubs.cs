@@ -16,7 +16,10 @@ namespace UnityEngine
     public class Camera : Behaviour { public RenderTexture targetTexture; public float nearClipPlane, farClipPlane, fieldOfView, aspect = .46f; public CameraClearFlags clearFlags; public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(Screen.width * .5f, Screen.height * .38f, 5); }
     public enum CameraClearFlags { Skybox }
     public class AudioClip : Object { public static AudioClip Create(string n, int len, int ch, int f, bool s) => new AudioClip(); public bool SetData(float[] d, int o) => true; }
-    public class AudioSource : Behaviour { public float spatialBlend; public bool ignoreListenerPause, playOnAwake; public void PlayOneShot(AudioClip c, float v) { } }
+    public class AudioSource : Behaviour { public float spatialBlend, volume; public bool ignoreListenerPause, playOnAwake, loop; public AudioClip clip; public void PlayOneShot(AudioClip c, float v) { } public void Play() { } }
+    public enum LightType { Spot, Directional, Point }
+    public enum LightShadows { None, Hard, Soft }
+    public class Light : Behaviour { public LightType type; public Color color; public float range, intensity; public LightShadows shadows; }
     public class Font : Object { }
     public static class Resources { public static T Load<T>(string p) where T : Object { if (typeof(T) == typeof(Font)) return (T)(Object)new Font(); return null; } }
     public class Texture : Object { public TextureWrapMode wrapMode; public FilterMode filterMode; }
@@ -94,9 +97,9 @@ namespace UnityEngine
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t); public static float InverseLerp(float a, float b, float v) => a == b ? 0 : Clamp01((v - a) / (b - a));
         public static float SmoothStep(float a, float b, float t) { t = Clamp01(t); t = -2 * t * t * t + 3 * t * t; return b * t + a * (1 - t); }
         public static float Sin(float v) => MathF.Sin(v); public static float Cos(float v) => MathF.Cos(v); public static float Exp(float v) => MathF.Exp(v); public static float Pow(float a, float b) => MathF.Pow(a, b); public static float Sqrt(float a) => MathF.Sqrt(a); public static float Atan2(float a, float b) => MathF.Atan2(a, b);
-        public static float Repeat(float t, float l) => Clamp(t - MathF.Floor(t / l) * l, 0, l); public static int CeilToInt(float a) => (int)MathF.Ceiling(a); public static int FloorToInt(float a) => (int)MathF.Floor(a); public static int RoundToInt(float a) => (int)MathF.Round(a); public static float Floor(float a) => MathF.Floor(a);
+        public static float Repeat(float t, float l) => Clamp(t - MathF.Floor(t / l) * l, 0, l); public static int CeilToInt(float a) => (int)MathF.Ceiling(a); public static int FloorToInt(float a) => (int)MathF.Floor(a); public static int RoundToInt(float a) => (int)MathF.Round(a); public static float Floor(float a) => MathF.Floor(a); public static float Sign(float v) => v < 0 ? -1 : 1;
     }
-    public static class Random { static System.Random r = new System.Random(3); public static int Range(int a, int b) => r.Next(a, b); public static float Range(float a, float b) => a + (float)r.NextDouble() * (b - a); }
+    public static class Random { static System.Random r = new System.Random(3); public static int Range(int a, int b) => r.Next(a, b); public static float Sign(float v) => v < 0 ? -1 : 1; public static float Range(float a, float b) => a + (float)r.NextDouble() * (b - a); }
     public static class Time { public static float deltaTime = 1 / 60f, unscaledDeltaTime = 1 / 60f, unscaledTime, realtimeSinceStartup; public static int frameCount; }
     public static class Screen { public static Rect safeArea; public static int width, height; public static float dpi; public static int sleepTimeout; public static Resolution currentResolution; }
     public static class SleepTimeout { public const int NeverSleep = -1; }
@@ -109,7 +112,7 @@ namespace UnityEngine
     public enum KeyCode { A, D, S, Space, Escape, LeftArrow, RightArrow, UpArrow, DownArrow }
     public enum TouchPhase { Began, Moved, Stationary, Ended, Canceled }
     public struct Touch { public int fingerId; public Vector2 position; public TouchPhase phase; }
-    public static class Input { public static bool GetKeyDown(KeyCode k) => false; public static bool GetMouseButton(int b) => false; public static bool GetMouseButtonDown(int b) => false; public static bool GetMouseButtonUp(int b) => false; public static Vector3 mousePosition; public static int touchCount; public static bool touchSupported; public static Touch GetTouch(int i) => default; }
+    public static class Input { public static Vector3 acceleration; public static bool GetKeyDown(KeyCode k) => false; public static bool GetMouseButton(int b) => false; public static bool GetMouseButtonDown(int b) => false; public static bool GetMouseButtonUp(int b) => false; public static Vector3 mousePosition; public static int touchCount; public static bool touchSupported; public static Touch GetTouch(int i) => default; }
     public enum EventType { Layout, Repaint }
     public class Event { public static Event current = new Event(); public EventType type = EventType.Repaint; public Vector2 mousePosition = new Vector2(-999, -999); }
     public enum TextAnchor { MiddleCenter, MiddleLeft, MiddleRight }
@@ -130,6 +133,7 @@ namespace UnityEngine
         public static Color color = Color.white; public static Matrix4x4 matrix = Matrix4x4.TRS(default, default, Vector3.one); public static GUISkin skin = new GUISkin();
         public static void DrawTexture(Rect r, Texture t) => Record.Draw(r, t, color, 0, 0);
         public static void DrawTexture(Rect r, Texture t, ScaleMode m, bool a, float ar, Color c, float bw, float br) => Record.Draw(r, t, c, bw, br);
+        public static void DrawTextureWithTexCoords(Rect r, Texture t, Rect uv) { Record.Draw(r, t, color, 0, 0); Record.Calls[Record.Calls.Count - 1]["mirror"] = uv.width < 0; }
         public static void Label(Rect r, string s, GUIStyle st) => Record.Label(r, s, st);
         public static bool Button(Rect r, GUIContent c, GUIStyle s) => false;
         public static string TextField(Rect r, string s, int max) { Record.Field(r, s); return s; }

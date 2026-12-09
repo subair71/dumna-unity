@@ -77,14 +77,14 @@ public sealed class Pickups
             var t = pool[k][j];
             if(!t.gameObject.activeSelf)t.gameObject.SetActive(true);
             float z=m.Position(run.distance);
-            t.position = Forest.Point(z, m.lane * 1.85f);
+            t.position = Forest.Point(z, m.Lane * 1.85f);
             t.rotation = Forest.Heading(z);
             if (!m.IsHazard)
             {
                 t.position += Vector3.up * (.86f + .08f * Mathf.Sin(m.at + run.distance));
                 if(m.type==Token.Paw && run.magnet>0){
                     float pull=Mathf.SmoothStep(0,1,Mathf.InverseLerp(7,.55f,m.at-run.distance));
-                    t.position=Vector3.Lerp(t.position,Forest.Point(run.distance+.5f,run.x*1.85f)+Vector3.up*(.78f+run.Rise),pull);
+                    t.position=Vector3.Lerp(t.position,Forest.Point(run.distance+.5f,run.Reach*1.85f)+Vector3.up*(.78f+run.Rise),pull);
                 }
                 t.Rotate(0, 45 * Mathf.Sin(run.distance * .54f + m.at * .1f), 0);
             }

@@ -84,6 +84,12 @@ public static class RaceChecks
         Check(journal.mask==0&&journal.progress[0]==0,"daily reset");
         journal.wallet=120;
         Check(journal.Equip(1)&&journal.Equip(0)&&journal.Equip(1)&&journal.wallet==0,"coat ownership");
+        var sets=new Journal();
+        var mission=new Trail(5);mission.ducks=12;mission.brushes=3;
+        int coins=sets.wallet;sets.Complete(mission,600,10);
+        Check(sets.setCompleted&&sets.Multiplier==2&&sets.missionProgress[0]==0&&sets.missionSet==1,"mission set raises multiplier");
+        var again=new Trail(6);again.Configure(1,sets.levels,-1,sets.Multiplier);
+        Check(again.multiplier==2,"multiplier reaches the run");
         foreach(int speed in new[]{0,1,2}){
             var course=new Trail(59);
             course.Configure(speed,journal.levels);course.StartAt(3);
@@ -95,7 +101,7 @@ public static class RaceChecks
                 float at=-1;
                 int blocked=0;
                 foreach(var item in course.markers){
-                    if(!item.IsHazard)continue;
+                    if(item.type!=Token.Rock)continue;
                     if(item.at!=at){at=item.at;blocked=0;}
                     blocked|=1<<(item.lane+1);
                     Check(blocked!=7,"open route");

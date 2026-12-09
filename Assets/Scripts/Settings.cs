@@ -8,7 +8,7 @@ namespace Dumna
 sealed class Settings
 {
     public int pace = 1, fps, quality, challenge;
-    public bool haptics, hints, weather, sound, responsive, steady, metrics;
+    public bool haptics, hints, weather, sound, responsive, steady, metrics, tilt;
     public bool Ultra => quality >= 2;
     public void Load()
     {
@@ -23,6 +23,7 @@ sealed class Settings
         steady = PlayerPrefs.GetInt("steady", 0) == 1;
         weather = PlayerPrefs.GetInt("rain", 1) == 1;
         metrics = PlayerPrefs.GetInt("metrics") == 1;
+        tilt = PlayerPrefs.GetInt("tilt", 1) == 1;
     }
     // Written when the settings panel closes.
     public void SaveOptions()
@@ -35,6 +36,7 @@ sealed class Settings
         PlayerPrefs.SetInt("hints", hints ? 1 : 0);
         PlayerPrefs.SetInt("quality", quality);
         PlayerPrefs.SetInt("fps", fps); PlayerPrefs.SetInt("haptic", haptics ? 1 : 0);
+        PlayerPrefs.SetInt("tilt", tilt ? 1 : 0);
         PlayerPrefs.Save();
     }
     public void SavePace() => Store("pace", pace);

@@ -9,6 +9,29 @@ class Checks
         if (!ok)
             throw new Exception(name);
     }
+    static void Bot(Trail r)
+    {
+        if (r.TurnPending && r.ToBend < r.TurnWindow * .6f) r.Turn(r.bendDir);
+        // Look at the next hazard row within reach.
+        float row = -1;
+        foreach (var m in r.markers)
+            if (!m.used && m.IsHazard && m.at > r.distance + .3f && (row < 0 || m.at < row)) row = m.at;
+        if (row < 0 || row - r.distance > r.Speed * 1.1f) return;
+        int[] cost = new int[3];
+        foreach (var m in r.markers)
+            if (!m.used && m.at == row) cost[m.lane + 1] = Math.Max(cost[m.lane + 1], m.type == Token.Rock ? 3 : 1);
+        int best = r.target;
+        for (int l = -1; l <= 1; l++)
+            if (cost[l + 1] < cost[best + 1] || (cost[l + 1] == cost[best + 1] && Math.Abs(l - r.target) < Math.Abs(best - r.target))) best = l;
+        if (best != r.target) r.Steer(Math.Sign(best - r.target));
+        float t = (row - r.distance) / r.Speed;
+        foreach (var m in r.markers)
+            if (!m.used && m.at == row && m.lane == r.target)
+            {
+                if (m.type == Token.Log && t < .3f && r.air <= 0) r.Jump();
+                if (m.type == Token.Arch && t < .25f && r.crouch <= 0) r.Slide();
+            }
+    }
     static Trail Hit(Token item)
     {
         var r = new Trail(1);
@@ -22,12 +45,50 @@ class Checks
         {
             var r = Hit(k);
             r.Tick(.07f);
-            Require(r.dead, "collision " + k);
+            // Boulders end the run; logs and branches only make the tiger stumble.
+            Require(k == Token.Rock ? r.dead : !r.dead && r.stumbles == 1 && r.stumble > 0, "collision " + k);
             var s = Hit(k);
             s.shield = 3;
             s.Tick(.07f);
             Require(!s.dead && s.shield == 0, "shield");
         }
+        // A second stumble while the fire is close is fatal; after it falls back it is just a stumble again.
+        var twice = Hit(Token.Log);
+        twice.Tick(.07f);
+        for (int i = 0; i < 10; i++) twice.Tick(.05f);
+        twice.markers.Add(new Marker(Token.Arch, 0, twice.distance + .3f));
+        twice.Tick(.05f);
+        Require(twice.dead && twice.crash == Token.Fire, "caught by the fire");
+        var later = Hit(Token.Log);
+        later.Tick(.07f);
+        for (int i = 0; i < 160; i++) { later.protection = 1; later.Tick(.05f); }
+        later.protection = 0;
+        Require(later.stumble == 0 && later.chase > 10, "fire falls back");
+        later.markers.Add(new Marker(Token.Arch, (int)later.x, later.distance + .3f));
+        later.Tick(.05f);
+        Require(!later.dead && later.stumbles == 2, "second stumble after recovery");
+        // Bends: a swipe toward the bend inside the window takes it; doing nothing runs off the edge.
+        var bend = new Trail(3);
+        bend.markers.Clear();
+        while (bend.ToBend > bend.TurnWindow + 1) { bend.markers.Clear(); bend.Tick(.02f); }
+        Require(!bend.Turn(-bend.bendDir), "wrong way is a lane change");
+        for (int i = 0; i < 20; i++) { bend.markers.Clear(); bend.Tick(.02f); }
+        Require(bend.TurnPending && bend.Turn(bend.bendDir) && !bend.TurnPending, "turn in window");
+        for (int i = 0; i < 200; i++) { bend.markers.Clear(); bend.Tick(.02f); }
+        Require(!bend.dead && bend.turns == 1, "turned bend is safe");
+        var fall = new Trail(4);
+        for (int i = 0; i < 800 && !fall.dead; i++) { fall.markers.Clear(); fall.Tick(.02f); }
+        Require(fall.dead && fall.crash == Token.Edge && fall.distance > 40 && fall.distance < 44, "missed bend");
+        Require(fall.Revive() && !fall.dead, "revive after a fall");
+        for (int i = 0; i < 100; i++) { fall.markers.Clear(); fall.Tick(.02f); }
+        Require(!fall.dead, "no second fall from the same bend");
+        // Tilt widens coin reach but never the hazard hit test.
+        var lean = Hit(Token.Paw);
+        lean.markers.Clear();
+        lean.markers.Add(new Marker(Token.Paw, 0, 1.1f, .7f));
+        lean.tilt = 1;
+        lean.Tick(.07f);
+        Require(lean.paws == 1, "tilt reach");
         var jump = Hit(Token.Log);
         jump.Jump();
         jump.Tick(.2f);
@@ -58,7 +119,7 @@ class Checks
             for (int i = 0; i < 6000; i++)
             {
                 if (i % 60 == 0)
-                    foreach (var group in run.markers.Where(m => m.IsHazard).GroupBy(m => m.at))
+                    foreach (var group in run.markers.Where(m => m.type == Token.Rock).GroupBy(m => m.at))
                         Require(group.Select(m => m.lane).Distinct().Count() < 3, "blocked row");
                 run.shield = 2;
                 run.Tick(1f / 60);
@@ -66,8 +127,34 @@ class Checks
                 Require(run.markers.All(m => m.at >= run.distance - 6), "stale markers pruned");
             }
         }
+        // A simple bot must be able to clear every chunk at every pace without shields: proves each
+        // row leaves a usable lane and that consecutive rows leave enough time to react.
+        int botTurns = 0, botLeaps = 0, botDucks = 0, botBrushes = 0;
+        foreach (int speed in new[] { 0, 1, 2 })
+            for (int seed = 0; seed < 12; seed++)
+            {
+                var run = new Trail(100 + seed);
+                run.Configure(speed, new int[3]);
+                run.StartAt(seed % 4);
+                float origin = run.distance;
+                while (run.distance - origin < 2400)
+                {
+                    Bot(run);
+                    int before = run.stumbles;
+                    run.Tick(1f / 60);
+                    if (run.stumbles != before || run.dead)
+                    {
+                        Console.WriteLine($"FAIL d={run.distance:0.0} x={run.x:0.00} target={run.target} air={run.air:0.00} rise={run.Rise:0.00} crouch={run.crouch:0.00} speed={run.Speed:0.0}");
+                        foreach (var m in run.markers.Where(m => m.at > run.distance - 12 && m.at < run.distance + 30)) Console.WriteLine($"  {m.at - run.distance:0.0} {m.type} {m.Lane} used={m.used}");
+                    }
+                    Require(!run.dead && run.stumbles == 0, $"bot run pace {speed} seed {seed} at {run.distance - origin:0} m ({run.crash}, {run.stumbles} stumbles)");
+                }
+                botTurns += run.turns; botLeaps += run.leaps; botDucks += run.ducks; botBrushes += run.brushes;
+            }
+        Require(botTurns > 300 && botLeaps > 150 && botDucks > 100, "bot met turns, logs and arches");
+        Console.WriteLine($"Bot: 36 runs x 2400 m, {botTurns} bends, {botLeaps} logs, {botDucks} arches, {botBrushes} close calls, no stumbles.");
         Console.WriteLine(
-            "Gameplay PASS: pickups, shield, lane limits, collision, leap, slide, 150000 simulation steps.");
+            "Gameplay PASS: pickups, shield, lane limits, stumble and fire, bends, tilt, leap, slide, 150000 simulation steps.");
         string file = Path.GetFullPath(
             Path.Combine(AppContext.BaseDirectory, "../../../../Assets/Resources/Wild/Bengal.bytes"));
         using var b = new BinaryReader(File.OpenRead(file));

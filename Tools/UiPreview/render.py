@@ -38,6 +38,7 @@ def render(name):
             t=tex.get(c['tex']);
             if t is None or w<1 or h<1: continue
             t=t.resize((max(1,int(w)),max(1,int(h))),Image.LANCZOS)
+            if c.get('mirror'): t=t.transpose(Image.FLIP_LEFT_RIGHT)
             if c['radius']>0:
                 m=Image.new('L',t.size,0); ImageDraw.Draw(m).rounded_rectangle([0,0,t.size[0]-1,t.size[1]-1],radius=min(c['radius'],w/2,h/2),fill=255)
                 t.putalpha(Image.fromarray((np.asarray(t)[...,3].astype(float)*np.asarray(m)/255).astype(np.uint8)))

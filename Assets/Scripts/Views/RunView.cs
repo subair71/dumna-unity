@@ -8,18 +8,18 @@ public sealed partial class DumnaGame
     // milestones, obstacle hints and route notes. Collected coins fly into the counter.
     sealed class RunView : View
     {
-        readonly Label metres = new Label(), paws = new Label(), task = new Label(), milestone = new Label();
+        readonly Label metres = new Label(), paws = new Label(), task = new Label(), milestone = new Label(), score = new Label();
         // Coin flight particles: start position and launch time, in a small ring buffer.
         readonly Vector2[] from = new Vector2[10];
         readonly float[] launched = new float[10];
-        int nextCoin, lastPaws, lastMark;
-        float popAt = -9, markAt = -9;
+        int nextCoin, lastPaws, lastMark, lastStumbles;
+        float popAt = -9, markAt = -9, stumbleAt = -9;
         static readonly Vector2 Counter = new Vector2(318, 38);
         public RunView(DumnaGame g) : base(g) { }
         public override void Escape() => game.mode = Mode.Pause;
         public override void Enter()
         {
-            if (trail.paws == 0) { lastPaws = 0; lastMark = 0; for (int i = 0; i < launched.Length; i++) launched[i] = -9; }
+            if (trail.paws == 0) { lastPaws = 0; lastMark = 0; lastStumbles = 0; for (int i = 0; i < launched.Length; i++) launched[i] = -9; }
         }
         // Distance milestones: 100, 250, 500, then every 500 m.
         static int Mark(int m) => m < 100 ? 0 : m < 250 ? 100 : m < 500 ? 250 : m / 500 * 500;
@@ -28,6 +28,7 @@ public sealed partial class DumnaGame
         {
             float now = Time.unscaledTime;
             Track(now);
+            Fire(H, now);
             if (metres.Stale(game.Metres)) metres.text = game.Metres + " m";
             if (paws.Stale(trail.paws)) paws.text = trail.paws.ToString();
             ui.Shadowed(metres.text, 20, 10, 200, 52, 38, Color.white, TextAnchor.MiddleLeft);
@@ -36,6 +37,8 @@ public sealed partial class DumnaGame
             float coin = 30 * pop;
             ui.Coin(Counter.x - coin / 2 - 36, Counter.y - coin / 2, coin);
             ui.Shadowed(paws.text, Counter.x - 18, 16, 80, 44, (int)(24 * (1 + (pop - 1) * .5f)), honey, TextAnchor.MiddleLeft);
+            if (score.Stale(trail.Score)) score.text = trail.Score.ToString("N0");
+            ui.Shadowed("x" + trail.multiplier + "   " + score.text, 160, 54, 210, 22, 15, Color.white, TextAnchor.MiddleRight);
             ui.Panel(22, 80, 346, 5, new Color(0, 0, 0, .35f), 2.5f);
             ui.Panel(22, 80, 346 * Repeat(trail.distance / 200, 1), 5, Ui.Jungle[trail.zone], 2.5f);
             if (ui.IconBtn(IconArt.Id.Pause, 336, 96, 40, Color.white)) { game.mode = Mode.Pause; game.pad.Clear(); }
@@ -48,7 +51,7 @@ public sealed partial class DumnaGame
             }
             Powers();
             Banner(now);
-            Hint(H);
+            if (!Bend(H)) Hint(H);
             Route(H);
         }
         // Notices pickups and milestones; runs once per frame even though OnGUI repeats.
@@ -73,6 +76,7 @@ public sealed partial class DumnaGame
                 }
             }
             else if (gained < 0) lastPaws = trail.paws;
+            if (trail.stumbles > lastStumbles) { lastStumbles = trail.stumbles; stumbleAt = now; }
             int mark = Mark(game.Metres);
             if (mark > lastMark) { lastMark = mark; markAt = now; if (milestone.Stale(mark)) milestone.text = mark + " m"; }
         }
@@ -111,7 +115,12 @@ public sealed partial class DumnaGame
         {
             bool fresh = game.unlocked > game.tick;
             float age = now - markAt;
-            if (fresh)
+            if (now - stumbleAt < 1.1f)
+            {
+                float s = 1 + .3f * Max(0, 1 - (now - stumbleAt) / .18f);
+                ui.Shadowed("STUMBLE!", 70 - 30 * (s - 1), 168, 250 + 60 * (s - 1), 56, (int)(40 * s), Ui.Danger);
+            }
+            else if (fresh)
             {
                 ui.Glass(70, 168, 250, 50, 16);
                 ui.Text("UNLOCKED", 70, 168, 250, 22, 13, mint);
@@ -127,6 +136,39 @@ public sealed partial class DumnaGame
             }
             else if (game.streak > 0) ui.Shadowed("STREAK  +5", 70, 172, 250, 44, 28, honey);
             else if (Repeat(trail.distance, 200) < 19) ui.Shadowed(Trail.Areas[trail.zone], 70, 172, 250, 44, 26, Color.white);
+        }
+        // Fire along the bottom edge: haze, flickering flames and rising embers, scaled by how close it is.
+        void Fire(float H, float now)
+        {
+            float k = Wildfire.Heat(trail);
+            if (k < .02f) return;
+            ui.Rise(-40, H - 300 * k - 60, 470, 300 * k + 80, new Color(1, .35f, .05f, .55f * k));
+            for (int i = 0; i < 10; i++)
+            {
+                float flick = .75f + .25f * Sin(now * (7 + i % 3) + i * 1.7f) * Sin(now * 3.1f + i);
+                float h = (105 + 35 * Sin(i * 2.3f)) * k * flick, w = h * .62f, x = -24 + i * 44 + 8 * Sin(now * 2 + i);
+                ui.Icon(IconArt.Id.Flame, x, H - h + 10, w, new Color(1, .38f, .06f, .9f * k));
+                ui.Icon(IconArt.Id.Flame, x + w * .2f, H - h * .62f + 10, w * .6f, new Color(1, .82f, .3f, .9f * k));
+            }
+            for (int i = 0; i < 16; i++)
+            {
+                float seed = i * 7.31f, life = Repeat(now * (.5f + Repeat(seed, .4f)) + Repeat(seed * 3.7f, 1), 1);
+                float ex = Repeat(seed * 53.1f, 390) + 14 * Sin(now * 3 + i), ey = H - 20 - life * 260 * k;
+                ui.Panel(ex, ey, 4, 4, new Color(1, .7f, .25f, (1 - life) * k), 2);
+            }
+        }
+        // Bend cue: a bent arrow toward the turn, with words while hints are on. Returns true when shown.
+        bool Bend(float H)
+        {
+            if (!trail.TurnPending) return false;
+            float left = Clamp01(trail.ToBend / trail.TurnWindow), y = H * .42f;
+            bool right = trail.bendDir > 0;
+            float nudge = 6 * Sin(Time.unscaledTime * 12);
+            if (right) ui.Icon(IconArt.Id.Turn, 155 + nudge, y, 80, honey);
+            else ui.Mirrored(IconArt.Id.Turn, 155 - nudge, y, 80, honey);
+            if (prefs.hints) ui.Shadowed(right ? "SWIPE RIGHT" : "SWIPE LEFT", 60, y + 86, 270, 34, 22, honey);
+            ui.Bar(120, y + 124, 150, 5, left, honey);
+            return true;
         }
         void Hint(float H)
         {
@@ -166,7 +208,7 @@ public sealed partial class DumnaGame
             int challenge = prefs.challenge;
             int left = challenge == 2 ? CeilToInt(Max(0, 60 - trail.elapsed)) : challenge == 1 ? Max(0, 800 - game.Metres) : -1;
             if (task.Stale(challenge * 10000 + left)) task.text = challenge == 2 ? left + " SEC" : challenge == 1 ? left + " m LEFT" : "";
-            if (task.text != "") ui.Shadowed(task.text, 220, 56, 150, 22, 15, mint, TextAnchor.MiddleRight);
+            if (task.text != "") ui.Shadowed(task.text, 120, 92, 150, 26, 17, mint);
             string note = trail.near > 0 ? "CLOSE CALL  +3" : d > 74 && d < 100 ? "LOGS IN CENTRE  /  SWIM AT SIDES" :
                 d >= 100 && d < 140 ? (trail.Swim > .2f ? "RIVER SWIM" : "FALLEN LOGS") :
                 d >= 160 && d < 180 ? "ROCK RIDGE" : "";
