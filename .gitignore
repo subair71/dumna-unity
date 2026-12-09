@@ -15,5 +15,7 @@ node_modules/
 Native/google-services.json
 *.sqlite
 __pycache__/
+Tools/UiPreview/out/
+Tools/UiPreview/png/
 ci-keystore.txt
 ci-build.txt

@@ -25,7 +25,7 @@ public sealed partial class DumnaGame
                 else if (page == 1) Skill(i, a);
                 else if (Coat(i, a)) return;
             }
-            Text(page == 0 ? "Automatic rewards at run end   /   Resets 00:00 UTC" : page == 1 ? "Each upgrade adds two seconds." : "Unlocking a coat equips it immediately.",
+            Text(page == 0 ? "Paid at run end   /   Resets 00:00 UTC" : page == 1 ? "Each upgrade adds two seconds." : "Unlocking a coat equips it immediately.",
                  20, y + 422, 350, 24, 12, mint);
             Text("LIFETIME   " + book.metres + " m     /     BEST CHAIN   " + book.bestChain, 20, y + 448, 350, 25, 13, Color.white);
             if (Btn("BACK TO TRAIL", 31, y + 483, 327, 49, true)) game.HomeMenu();

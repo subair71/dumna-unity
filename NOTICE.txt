@@ -16,3 +16,6 @@ https://polyhaven.com/a/kloppenheim_06_puresky
 
 The optional offline baking utility uses Three.js. See SourceArt/THREE-LICENSE.txt.
 Unity packages are resolved using the Unity Package Manager and remain subject to their respective terms.
+
+Lilita One font (Assets/Resources/UI/LilitaOne.ttf) by Juan Montoreano, SIL Open Font License 1.1.
+See Assets/Resources/UI/LilitaOne-OFL.txt.
