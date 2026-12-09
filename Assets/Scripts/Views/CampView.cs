@@ -15,7 +15,7 @@ public sealed partial class DumnaGame
         public override void Draw(float H)
         {
             float y = (H - 552) / 2;
-            Panel(14, y, 362, 552, dark);
+            ui.Glass(14, y, 362, 552);
             Text("TRAIL CAMP", 21, y + 10, 348, 45, 27, honey);
             Text("LEVEL " + book.Level + "     /     " + purse + " COINS     /     " + book.metres + " m", 20, y + 57, 350, 24, 14, mint);
             for (int i = 0; i < 4; i++)

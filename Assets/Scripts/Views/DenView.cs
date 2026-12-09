@@ -12,7 +12,7 @@ public sealed partial class DumnaGame
         public override void Draw(float H)
         {
             float y = (H - 548) / 2;
-            Panel(16, y, 358, 548, dark);
+            ui.Glass(16, y, 358, 548);
             Text("THE DEN", 33, y + 9, 324, 46, 28, honey);
             Text(purse + " COINS     /     " + book.runs + " RUNS", 27, y + 55, 336, 23, 14, mint);
             for (int i = 0; i < 3; i++)
@@ -20,7 +20,7 @@ public sealed partial class DumnaGame
             for (int i = 0; i < 3; i++)
             {
                 float a = y + 150 + 91 * i;
-                Panel(30, a, 330, 82, night);
+                ui.Inset(30, a, 330, 82);
                 if (page == 0) Goal(i, a);
                 else if (page == 1) Skill(i, a);
                 else if (Coat(i, a)) return;

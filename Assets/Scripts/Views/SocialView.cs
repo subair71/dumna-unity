@@ -13,7 +13,7 @@ public sealed partial class DumnaGame
             float y = (H - 574) / 2;
             var leaders = game.leaders;
             string mine = game.myCode;
-            Panel(13, y, 364, 574, dark);
+            ui.Glass(13, y, 364, 574);
             Text("JUNGLE RANKS", 20, y + 10, 350, 43, 25, honey);
             Text("YOUR BEST   " + book.longest + " m", 25, y + 56, 340, 23, 14, mint);
             if (leaders.Length == 0)
@@ -72,7 +72,7 @@ public sealed partial class DumnaGame
         {
             if (!wheel) Paint();
             float y = (H - 534) / 2;
-            Panel(15, y, 360, 534, dark);
+            ui.Glass(15, y, 360, 534);
             Text("JUNGLE SPIN", 25, y + 13, 340, 46, 27, honey);
             Text("One free spin daily    /    Resets at 00:00 UTC", 20, y + 58, 350, 27, 13, mint);
             Vector2 center = new Vector2(195, y + 237);
