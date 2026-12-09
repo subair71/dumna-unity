@@ -17,3 +17,5 @@ Native/google-services.json
 __pycache__/
 Tools/UiPreview/out/
 Tools/UiPreview/png/
+ci-keystore.txt
+ci-build.txt

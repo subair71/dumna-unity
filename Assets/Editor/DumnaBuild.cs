@@ -255,18 +255,21 @@ public static class DumnaBuild
         }
     }
     [MenuItem("Dumna/Build Android APK")]
-    public static void Android()
+    public static void Android() => Apk(null, "Builds/Dumna-Shola.apk");
+    // customize runs after Prepare, so callers such as DumnaCI can change the package ID or signing.
+    public static void Apk(Action customize, string output)
     {
         if (!BuildPipeline.IsBuildTargetSupported(BuildTargetGroup.Android, BuildTarget.Android))
             throw new BuildFailedException("Install Android Build Support including SDK, NDK and OpenJDK.");
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             throw new BuildFailedException("Switch to Android in Build Profiles, or use the included script.");
         Prepare();
+        customize?.Invoke();
         EditorUserBuildSettings.buildAppBundle = false;
         EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
         Directory.CreateDirectory("Builds");
         var report = BuildPipeline.BuildPlayer(
-            new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = "Builds/Dumna-Shola.apk",
+            new BuildPlayerOptions { scenes = new[] { Scene }, locationPathName = output,
                                      target = BuildTarget.Android, options = BuildOptions.StrictMode });
         if (report.summary.result != BuildResult.Succeeded)
             throw new BuildFailedException(report.summary.result.ToString());
