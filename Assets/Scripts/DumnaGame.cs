@@ -10,7 +10,8 @@ public sealed partial class DumnaGame : MonoBehaviour
     {
         Home, Run, Pause, Result, Settings, Den, Rescue, Guide, Camp, Replay, Spin, Social
     }
-    Mode mode, back;
+    Mode mode, back, shown = (Mode)(-1);
+    float shownAt;
     View[] views;
     View adView;
     DenView den;
@@ -45,6 +46,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         CreateViews();
         StartSync(); StartServices();
         performance.Apply(prefs);
+        ui.InitAudio();
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
         eye = new GameObject("Chase camera").AddComponent<Camera>();
         ambience = new Atmosphere(eye);
@@ -296,7 +298,18 @@ public sealed partial class DumnaGame : MonoBehaviour
     {
         if (trail == null || views == null)
             return;
-        float H = ui.Begin();
+        if (mode != shown)
+        {
+            // Pause <-> run and settings round trips stay instant; other screens fade and slide in.
+            bool quick = (shown == Mode.Pause && mode == Mode.Run) || (shown == Mode.Run && mode == Mode.Pause);
+            shown = mode;
+            shownAt = Time.unscaledTime - (quick ? 1 : 0);
+            Current.Enter();
+        }
+        float t = SmoothStep(0, 1, Clamp01((Time.unscaledTime - shownAt) / .22f));
+        ui.alpha = ads.active ? 1 : t;
+        ui.sound = prefs.sound;
+        float H = ui.Begin(ads.active ? 0 : (1 - t) * 14);
         if (ads.active) { adView.Draw(H); return; }
         Current.Draw(H);
     }

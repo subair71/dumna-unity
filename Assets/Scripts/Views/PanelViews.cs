@@ -4,9 +4,10 @@ namespace Dumna
 {
 public sealed partial class DumnaGame
 {
-    // Pause and result share one panel.
+    // Pause and result share one class. Results count up, celebrate a new best and show today's goals.
     sealed class EndView : View
     {
+        static readonly Color[] confetti = { Ui.Honey, Ui.Mint, Ui.Ruby, Ui.Violet, Ui.Jade, Color.white };
         public EndView(DumnaGame g) : base(g) { }
         bool Ended => game.mode == Mode.Result;
         public override void Escape()
@@ -16,33 +17,84 @@ public sealed partial class DumnaGame
         }
         public override void Draw(float H)
         {
-            float y = H * .5f - 185;
-            bool end = Ended;
-            Panel(20, y, 350, 370, dark);
-            Text(end ? (trail.won ? "COMPLETE" : game.record ? "NEW BEST" : "TRAIL ENDED") : "PAUSED", 26, y + 12, 338, 53, 29, honey);
-            Text(game.Metres + " m     /     " + trail.paws * (game.doubled ? 2 : 1) + " COINS", 32, y + 66, 326, 36, 20, Color.white);
-            Text(end ? (trail.won ? (prefs.challenge == 1 ? "800 m   /   +60 coins" : "60 seconds   /   +20 coins") : game.CrashTip()) : Trail.Areas[trail.zone],
-                 28, y + 100, 334, 24, 14, mint);
-            Text(game.dailyBonus > 0 ? "GOAL BONUS  +" + game.dailyBonus + " COINS" : Journal.Pace[prefs.pace] + "    /    BEST CHAIN  " + trail.peak,
-                 28, y + 121, 334, 22, 12, honey);
-            if (Btn(end ? "RUN AGAIN" : "RESUME", 39, y + 147, 312, 55, true))
+            if (Ended) Result(H); else Pause(H);
+        }
+        void Pause(float H)
+        {
+            float y = H * .5f - 170;
+            ui.Panel(20, y, 350, 330, dark, 22);
+            ui.Shadowed("PAUSED", 20, y + 14, 350, 54, 34, honey);
+            ui.Text(game.Metres + " m", 20, y + 70, 350, 44, 34, Color.white, TextAnchor.MiddleCenter, true);
+            ui.Coins(trail.paws, 150, y + 114, 30, 18, Color.white);
+            ui.Text(Trail.Areas[trail.zone], 20, y + 146, 350, 22, 14, Ui.Jungle[trail.zone]);
+            if (ui.Action(IconArt.Id.Play, "RESUME", 40, y + 180, 310, 62)) game.Resume();
+            if (ui.IconBtn(IconArt.Id.Gear, 110, y + 256, 46, Color.white, "SETTINGS")) game.OpenSettings();
+            if (ui.IconBtn(IconArt.Id.Home, 234, y + 256, 46, Color.white, "HOME"))
             {
-                if (end) game.StartRun(); else game.Resume();
-            }
-            if (!game.release && end && !game.doubled && trail.paws > 0)
-            {
-                if (Btn("WATCH DEMO AD   /   DOUBLE COINS", 39, y + 213, 312, 55)) game.ads.Begin(true);
-            }
-            else Text(game.doubled ? "DOUBLE COINS CLAIMED" : "BEST   " + game.best + " m", 38, y + 213, 314, 55, 15, honey);
-            if (end && trail.dead && game.written >= 2)
-            {
-                if (Btn("REPLAY", 39, y + 279, 151, 54)) game.Replay();
-            }
-            else if (Btn("SETTINGS", 39, y + 279, 151, 54)) game.OpenSettings();
-            if (Btn("HOME", 200, y + 279, 151, 54))
-            {
-                if (!end) game.Finish(false);
+                game.Finish(false);
                 game.HomeMenu();
+            }
+        }
+        void Result(float H)
+        {
+            float age = Age, grow = SmoothStep(0, 1, Clamp01((age - .15f) / .9f));
+            if (game.record) Confetti(H, age);
+            float y = H * .5f - 252;
+            ui.Panel(20, y, 350, 504, dark, 22);
+            if (game.record) ui.Icon(IconArt.Id.Trophy, 167, y - 34, 56, honey);
+            string title = trail.won ? "COMPLETE" : game.record ? "NEW BEST" : "TRAIL ENDED";
+            ui.Shadowed(title, 20, y + 18, 350, 52, 34, honey);
+            ui.Text(RoundToInt(game.Metres * grow) + " m", 20, y + 66, 350, 64, 52, Color.white, TextAnchor.MiddleCenter, true);
+            int coins = trail.paws * (game.doubled ? 2 : 1);
+            ui.Coins(RoundToInt(coins * grow), 145, y + 130, 34, 22, honey);
+            ui.Text(trail.won ? (prefs.challenge == 1 ? "800 m   /   +60 coins" : "60 seconds   /   +20 coins") : game.CrashTip(),
+                    28, y + 168, 334, 22, 14, mint);
+            ui.Text(game.dailyBonus > 0 ? "GOAL BONUS  +" + game.dailyBonus + " COINS" : Journal.Pace[prefs.pace] + "    /    BEST CHAIN  " + trail.peak,
+                    28, y + 190, 334, 22, 13, honey);
+            Goals(y + 220);
+            if (ui.Action(IconArt.Id.Play, "RUN AGAIN", 40, y + 330, 310, 62)) game.StartRun();
+            float row = y + 408;
+            if (trail.dead && game.written >= 2)
+            {
+                if (ui.IconBtn(IconArt.Id.Replay, 62, row, 46, Color.white, "REPLAY")) game.Replay();
+            }
+            else if (ui.IconBtn(IconArt.Id.Gear, 62, row, 46, Color.white, "SETTINGS")) game.OpenSettings();
+            if (!game.release && !game.doubled && trail.paws > 0)
+            {
+                if (ui.IconBtn(IconArt.Id.Double, 172, row, 46, Ui.Violet, "2x COINS AD")) game.ads.Begin(true);
+            }
+            else ui.Text(game.doubled ? "DOUBLED" : "BEST " + game.best + " m", 125, row, 140, 46, 15, honey, TextAnchor.MiddleCenter, true);
+            if (ui.IconBtn(IconArt.Id.Home, 282, row, 46, Color.white, "HOME")) game.HomeMenu();
+        }
+        void Goals(float y)
+        {
+            ui.Text("TODAY'S GOALS", 40, y, 310, 20, 13, mint, TextAnchor.MiddleLeft);
+            for (int i = 0; i < 3; i++)
+            {
+                float r = y + 24 + i * 28;
+                bool done = (book.mask & (1 << i)) != 0;
+                int goal = book.Goal(i);
+                ui.Text(book.Mission(i), 40, r, 190, 24, 13, done ? mint : Color.white, TextAnchor.MiddleLeft);
+                ui.Bar(232, r + 9, 94, 7, (float)book.progress[i] / goal, done ? Ui.Jade : honey);
+                if (done) ui.Icon(IconArt.Id.Star, 330, r + 2, 20, honey);
+            }
+        }
+        void Confetti(float H, float age)
+        {
+            if (age > 4) return;
+            float fade = Clamp01((4 - age) / .8f);
+            for (int i = 0; i < 46; i++)
+            {
+                float seed = i * 12.9898f;
+                float x = Repeat(Sin(seed) * 43758.5f, 390);
+                float speed = 260 + Repeat(seed * 7.1f, 260);
+                float y = age * speed - Repeat(seed * 3.3f, H * .7f);
+                if (y < -20 || y > H) continue;
+                float sway = 14 * Sin(age * 3 + i);
+                float flip = Abs(Cos(age * 6 + i)) * 9 + 2;
+                var c = confetti[i % confetti.Length];
+                c.a = fade;
+                ui.Panel(x + sway, y, flip, 12, c, 1);
             }
         }
     }
@@ -82,19 +134,22 @@ public sealed partial class DumnaGame
         public override void Escape() => game.Finish();
         public override void Draw(float H)
         {
-            float y = (H - 354) / 2;
-            Panel(16, y, 358, 354, dark);
-            Text("CONTINUE?", 20, y + 13, 350, 45, 28, honey);
-            Text(game.CrashTip(), 20, y + 64, 350, 24, 14, Color.white);
-            Text("3 seconds of protection   /   Once per run", 20, y + 90, 350, 24, 14, mint);
-            Text("AVAILABLE   " + purse + " COINS", 20, y + 115, 350, 24, 13, honey);
-            if (game.release) Text("Spend coins to return to the trail.", 26, y + 152, 338, 52, 16, mint);
-            if (!game.release && Btn("WATCH TEST AD   /   EXTRA LIFE", 32, y + 152, 326, 52, true)) { game.ads.Begin(true); return; }
-            if (Btn(purse >= 25 ? "CONTINUE    /    25 COINS" : "NEED 25 COINS TO CONTINUE", 32, y + 216, 326, 51) && book.Rescue(trail))
+            float y = (H - 400) / 2;
+            ui.Panel(16, y, 358, 400, dark, 22);
+            float beat = 1 + .08f * Max(0, Sin(Age * 7));
+            ui.Icon(IconArt.Id.Heart, 195 - 30 * beat, y + 14 + 30 * (1 - beat), 60 * beat, Ui.Ruby);
+            ui.Shadowed("CONTINUE?", 20, y + 76, 350, 46, 32, honey);
+            ui.Text(game.CrashTip(), 20, y + 124, 350, 22, 14, Color.white);
+            ui.Text("3 seconds of protection   /   Once per run", 20, y + 148, 350, 22, 13, mint);
+            ui.Coins(purse, 150, y + 172, 28, 16, honey);
+            if (game.release) ui.Text("Spend coins to return to the trail.", 26, y + 206, 338, 52, 16, mint);
+            if (!game.release && ui.Action(IconArt.Id.Double, "EXTRA LIFE AD", 32, y + 206, 326, 54)) { game.ads.Begin(true); return; }
+            bool afford = purse >= 25;
+            if (ui.Action(IconArt.Id.Heart, afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
             {
                 book.Save(); game.Resume(); return;
             }
-            if (Btn("END RUN", 32, y + 281, 326, 51)) game.Finish();
+            if (Btn("END RUN", 32, y + 336, 326, 48)) game.Finish();
         }
     }
     sealed class GuideView : View

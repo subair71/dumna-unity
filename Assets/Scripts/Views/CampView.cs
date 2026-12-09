@@ -9,7 +9,9 @@ public sealed partial class DumnaGame
         static readonly string[] pages = { "EVENTS", "BADGES", "STORE", "SYNC" };
         public int section;
         bool confirmDelete;
+        float openingAt = -9, burstAt = -9;
         public CampView(DumnaGame g) : base(g) { }
+        public override void Enter() { openingAt = -9; }
         public override void Draw(float H)
         {
             float y = (H - 552) / 2;
@@ -40,11 +42,41 @@ public sealed partial class DumnaGame
             Panel(35, y + 287, 320, 7, night);
             if (book.weekly > 0) Panel(35, y + 287, 320f * book.weekly / 3000, 7, mint);
             Text(book.weeklyPaid ? "WEEKLY REWARD COLLECTED" : "Finish for 125 coins and a chest", 25, y + 304, 340, 26, 14, mint);
-            if (Btn("OPEN MYSTERY CHEST    /    " + book.boxes, 31, y + 347, 328, 49, book.boxes > 0))
-            {
-                int win = book.OpenBox(); game.notice = win > 0 ? "Found " + win + " coins" : "Earn chests with badges and levels"; book.Save();
-            }
+            Chest(y + 347);
             if (Btn("LEADERBOARD   /   INVITE FRIENDS", 31, y + 405, 328, 42)) game.OpenSocial();
+        }
+        // Shake, then burst: the reward is decided after the anticipation so leaving early opens nothing.
+        void Chest(float y)
+        {
+            float now = Time.unscaledTime;
+            bool opening = openingAt > 0 && now - openingAt < .75f;
+            if (Btn(opening ? "OPENING..." : "OPEN MYSTERY CHEST    /    " + book.boxes, 31, y, 328, 49, book.boxes > 0) && !opening)
+            {
+                if (book.boxes > 0) openingAt = now;
+                else game.notice = "Earn chests with badges and levels";
+            }
+            float shake = opening ? 4 * Mathf.Sin((now - openingAt) * 60) * (now - openingAt) / .75f : 0;
+            ui.Icon(IconArt.Id.Chest, 44 + shake, y + 9, 30, opening ? honey : Color.white);
+            if (openingAt > 0 && !opening)
+            {
+                openingAt = -9;
+                int win = book.OpenBox();
+                game.notice = win > 0 ? "Found " + win + " coins" : "Earn chests with badges and levels";
+                book.Save();
+                burstAt = now;
+            }
+            float t = (now - burstAt) / .7f;
+            if (t >= 0 && t < 1)
+            {
+                float before = ui.alpha;
+                ui.alpha = before * (1 - t);
+                for (int i = 0; i < 10; i++)
+                {
+                    float a = i * .628f, r = 20 + 90 * t;
+                    ui.Coin(59 + Mathf.Cos(a) * r - 10, y + 24 + Mathf.Sin(a) * r * .6f - 10 - 30 * t, 20);
+                }
+                ui.alpha = before;
+            }
         }
         void Badges(float y)
         {
@@ -64,7 +96,7 @@ public sealed partial class DumnaGame
                 Text("JUNGLE STORE", 20, y + 145, 350, 30, 18, honey);
                 if (Btn("TIGER SKINS    /    " + purse + " COINS", 31, y + 188, 328, 48, true)) { game.OpenDen(2); return; }
                 if (Btn("UPGRADE SKILLS", 31, y + 246, 328, 47)) { game.OpenDen(1); return; }
-                Text("Optional Firebase Analytics uses an installation ID,\ndevice information and events to measure play.", 19, y + 303, 352, 53, 13, mint);
+                Text("Optional Firebase Analytics uses an install ID,\ndevice details and events to measure play.", 19, y + 303, 352, 53, 13, mint);
                 if (Btn(prefs.metrics ? "TURN ANALYTICS OFF" : "TURN ANALYTICS ON", 31, y + 366, 328, 47)) game.ToggleMetrics("Analytics unavailable");
                 return;
             }
