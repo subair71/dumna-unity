@@ -5,6 +5,11 @@ name: Unity build
 #   UNITY_LICENSE   contents of Unity_lic.ulf from a machine where Unity Hub activated a Personal license
 #   UNITY_EMAIL     Unity account email
 #   UNITY_PASSWORD  Unity account password
+# Optional, so every CI build installs as an update of the previous one:
+#   CI_KEYSTORE_BASE64  base64 of a PKCS12 keystore with alias "dumnaci"
+#   CI_KEYSTORE_PASS    its store/key password
+# The APK is a separate app, "Dumna CI" (com.bilvok.dumna.shola.ci), so it never conflicts with the
+# player's own Dumna install. Pushes to main also publish it at the "ci-latest" release.
 on:
   pull_request:
   push:
@@ -31,6 +36,8 @@ jobs:
     name: Unity compile + Android APK
     needs: checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     timeout-minutes: 90
     steps:
       # Android SDK/NDK in the Unity image needs more space than the runner has free by default.
@@ -59,6 +66,19 @@ jobs:
             exit 1
           fi
 
+      - name: Prepare CI signing and version
+        env:
+          CI_KEYSTORE_BASE64: ${{ secrets.CI_KEYSTORE_BASE64 }}
+          CI_KEYSTORE_PASS: ${{ secrets.CI_KEYSTORE_PASS }}
+        run: |
+          echo "${{ github.run_number }}" > ci-build.txt
+          if [ -n "$CI_KEYSTORE_BASE64" ] && [ -n "$CI_KEYSTORE_PASS" ]; then
+            echo "$CI_KEYSTORE_BASE64" | base64 -d > ci.keystore
+            printf %s "$CI_KEYSTORE_PASS" > ci-keystore.txt
+          else
+            echo "::warning::CI_KEYSTORE_BASE64 / CI_KEYSTORE_PASS not set. Each CI APK gets a new debug key; uninstall Dumna CI before installing a newer one."
+          fi
+
       - uses: game-ci/unity-builder@v4
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
@@ -71,7 +91,17 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Dumna-Shola-apk
-          path: Builds/Dumna-Shola.apk
+          name: Dumna-CI-apk
+          path: Builds/Dumna-CI.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Publish ci-latest release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete ci-latest --yes --cleanup-tag --repo "$GITHUB_REPOSITORY" || true
+          gh release create ci-latest Builds/Dumna-CI.apk --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "Dumna CI build #${{ github.run_number }}" \
+            --notes "Test build of ${GITHUB_SHA::7}. Installs as a separate app, Dumna CI (com.bilvok.dumna.shola.ci)."
