@@ -58,31 +58,39 @@ public sealed partial class DumnaGame
     void PollStore(){
 #if UNITY_ANDROID && !UNITY_EDITOR
         if(services==0||Time.frameCount%12!=0)return;
+        string line;
         try{
             for(int i=0;i<8;i++){
-                string line=nativeServices.CallStatic<string>("poll");
+                line=nativeServices.CallStatic<string>("poll");
                 if(string.IsNullOrEmpty(line))break;
-                if(line=="removed"){
-                    leaders=new string[0];myCode=inputCode="";book.referralTotal=0;book.Save();
-                    notice="No online profile remains";
-                }
-                if(line.StartsWith("msg:"))notice=line.Substring(4);
-                if(line.StartsWith("price:dumna_remove_ads:"))priceAds=line.Substring(line.LastIndexOf(':')+1);
-                if(line.StartsWith("price:dumna_starter:"))pricePack=line.Substring(line.LastIndexOf(':')+1);
-                if(line=="owned:dumna_remove_ads"){book.adFree=true;book.Save();ads.Connect(false);notice="Automatic ads removed";}
-                if(line=="owned:dumna_starter"&&book.Starter()){book.Save();notice="Starter pack unlocked";}
-                if(line.StartsWith("top:"))leaders=line.Substring(4).Split('|');
-                if(line.StartsWith("code:")){
-                    var fields=line.Split(':');myCode=fields[1];
-                    if(int.TryParse(fields[2],out int count)){
-                        int gift=book.CreditInvites(count);
-                        if(gift>0){book.Save();LogEvent("invite_reward",gift);notice="You earned "+gift+" coins";}
-                        else notice="Ranking refreshed";
-                    }
-                }
+                HandleServiceMessage(line);
             }
         }catch(System.Exception){notice="Service temporarily unavailable";}
 #endif
+    }
+    static bool Has(string line,string prefix)=>line.StartsWith(prefix,System.StringComparison.Ordinal);
+    // One malformed message from the native side is ignored instead of aborting the whole batch.
+    void HandleServiceMessage(string line){
+        if(line=="removed"){
+            leaders=new string[0];myCode=inputCode="";book.referralTotal=0;book.Save();
+            notice="No online profile remains";
+        }
+        else if(Has(line,"msg:"))notice=line.Substring(4);
+        else if(Has(line,"price:dumna_remove_ads:"))priceAds=line.Substring(line.LastIndexOf(':')+1);
+        else if(Has(line,"price:dumna_starter:"))pricePack=line.Substring(line.LastIndexOf(':')+1);
+        else if(line=="owned:dumna_remove_ads"){book.adFree=true;book.Save();ads.Connect(false);notice="Automatic ads removed";}
+        else if(line=="owned:dumna_starter"){if(book.Starter()){book.Save();notice="Starter pack unlocked";}}
+        else if(Has(line,"top:"))leaders=line.Substring(4).Split('|');
+        else if(Has(line,"code:")){
+            var fields=line.Split(':');
+            if(fields.Length<3)return;
+            myCode=fields[1];
+            if(int.TryParse(fields[2],System.Globalization.NumberStyles.None,System.Globalization.CultureInfo.InvariantCulture,out int count)){
+                int gift=book.CreditInvites(count);
+                if(gift>0){book.Save();LogEvent("invite_reward",gift);notice="You earned "+gift+" coins";}
+                else notice="Ranking refreshed";
+            }
+        }
     }
     void RefreshSocial(bool redeem=false){
         if(!HasFirebase){notice="Online ranking requires Firebase setup";return;}
@@ -105,7 +113,7 @@ public sealed partial class DumnaGame
         }
         for(int i=0;i<10&&i<leaders.Length;i++){
             if(leaders[i]=="")break;
-            Text((i+1)+"    "+leaders[i],28,y+82+i*20,334,20,14,leaders[i].StartsWith(myCode)?honey:Color.white);
+            Text((i+1)+"    "+leaders[i],28,y+82+i*20,334,20,14,(myCode.Length>0&&leaders[i].StartsWith(myCode,System.StringComparison.Ordinal))?honey:Color.white);
         }
         if(Btn("REFRESH",28,y+288,135,43))RefreshSocial();
         if(Btn(myCode==""?"INVITE CODE":"COPY "+myCode,171,y+288,190,43,true)){

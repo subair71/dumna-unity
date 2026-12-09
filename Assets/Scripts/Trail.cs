@@ -225,8 +225,20 @@ public sealed class Trail
                 return;
             }
         }
-        markers.RemoveAll(m => m.at < distance - 6);
+        Prune(distance - 6);
         Fill();
+    }
+    // In-place compaction: RemoveAll with a capturing lambda allocated a delegate on every
+    // physics sub-step (several per frame), which fed the GC during runs.
+    void Prune(float cutoff)
+    {
+        int keep = 0;
+        for (int i = 0; i < markers.Count; i++)
+        {
+            var m = markers[i];
+            if (m.at >= cutoff) markers[keep++] = m;
+        }
+        if (keep < markers.Count) markers.RemoveRange(keep, markers.Count - keep);
     }
 }
 }

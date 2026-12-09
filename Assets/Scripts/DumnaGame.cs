@@ -33,6 +33,14 @@ public sealed partial class DumnaGame : MonoBehaviour
     float follow, resume, flash;
     int selected;
     Texture2D fade;
+    // OnGUI runs at least twice per frame; HUD text is rebuilt only when the number changes.
+    sealed class Label
+    {
+        int key=int.MinValue;
+        public string text="";
+        public bool Stale(int value){if(value==key)return false;key=value;return true;}
+    }
+    readonly Label metresHud=new Label(), pawsHud=new Label(), powerHud=new Label(), taskHud=new Label();
     static readonly Color dark=new Color(.024f,.053f,.05f,.97f);
     static readonly Color mint=new Color(.59f,.91f,.78f);
     GUIStyle caption, copy, button;
@@ -99,7 +107,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     }
     void OnDestroy()
     {
-        StopSync();StopServices();if(wheel)Destroy(wheel);
+        StopSync();StopServices();ReleasePulse();if(wheel)Destroy(wheel);
         cat?.Dispose();
         ads.Dispose();
         clouds?.Restore();
@@ -372,9 +380,11 @@ public sealed partial class DumnaGame : MonoBehaviour
         else if(mode==Mode.Run)
         {
             Panel(15,12,296,64,night);
-            Text(Metres+" m",26,10,150,44,25,white,TextAnchor.MiddleLeft);
+            if(metresHud.Stale(Metres))metresHud.text=Metres+" m";
+            if(pawsHud.Stale(trail.paws))pawsHud.text=trail.paws+" COINS";
+            Text(metresHud.text,26,10,150,44,25,white,TextAnchor.MiddleLeft);
             Text(Trail.Areas[trail.zone],27,47,164,20,12,mint,TextAnchor.MiddleLeft);
-            Text(trail.paws+" COINS",172,16,124,49,flash>0?21:16,honey,TextAnchor.MiddleRight);
+            Text(pawsHud.text,172,16,124,49,flash>0?21:16,honey,TextAnchor.MiddleRight);
             Panel(22,71,282*Repeat(trail.distance/200,1),3,honey);
             if(Btn("II",318,12,56,64)){mode=Mode.Pause;pad.Clear();}
             if(resume>0){Panel(123,H/2-47,144,94,night);Text(CeilToInt(resume).ToString(),123,H/2-47,144,94,48,honey);return;}

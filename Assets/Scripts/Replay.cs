@@ -50,6 +50,7 @@ public sealed partial class DumnaGame
     Wildlife wildlife;
     static readonly string[] graphics={"LOW","MEDIUM","HIGH","ULTRA"};
     static readonly int[] targets={30,60,90,0};
+    static readonly float[] renderScales={.68f,.81f,.91f,1f}, shadowDistances={0f,0f,25f,43f};
     void Quality(){
         ultra=quality>=2;
         actualFPS=targets[fps];
@@ -58,8 +59,8 @@ public sealed partial class DumnaGame
         sampleSeconds=0;framesSeen=0;
         var pipeline=UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline as UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset;
         if(pipeline!=null){
-            pipeline.renderScale=new[]{.68f,.81f,.91f,1f}[quality];
-            pipeline.shadowDistance=new[]{0f,0f,25f,43f}[quality];
+            pipeline.renderScale=renderScales[quality];
+            pipeline.shadowDistance=shadowDistances[quality];
             pipeline.msaaSampleCount=quality==3?2:1;
         }
     }
@@ -72,14 +73,27 @@ public sealed partial class DumnaGame
         }
         sampleSeconds=0;framesSeen=0;
     }
+#if UNITY_ANDROID && !UNITY_EDITOR
+    AndroidJavaClass hapticBridge;
+    AndroidJavaObject hapticHost;
+#endif
+    // JNI handles are looked up once: the old version created three Java references on every hit.
     void Pulse(){
 #if UNITY_ANDROID && !UNITY_EDITOR
         if(!haptics)return;
         try{
-            using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
-            using(var host=player.GetStatic<AndroidJavaObject>("currentActivity"))
-            using(var bridge=new AndroidJavaClass("com.bilvok.dumna.DumnaAds"))bridge.CallStatic("pulse",host);
+            if(hapticBridge==null){
+                using(var player=new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                    hapticHost=player.GetStatic<AndroidJavaObject>("currentActivity");
+                hapticBridge=new AndroidJavaClass("com.bilvok.dumna.DumnaAds");
+            }
+            hapticBridge.CallStatic("pulse",hapticHost);
         }catch(System.Exception){haptics=false;}
+#endif
+    }
+    void ReleasePulse(){
+#if UNITY_ANDROID && !UNITY_EDITOR
+        hapticBridge?.Dispose();hapticHost?.Dispose();hapticBridge=null;hapticHost=null;
 #endif
     }
 }
