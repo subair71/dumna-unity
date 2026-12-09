@@ -98,7 +98,7 @@ public sealed partial class DumnaGame
         void Powers()
         {
             float x = 22;
-            x = Power(x, IconArt.Id.Heart, Ui.Jade, trail.protection, 3);
+            x = Power(x, IconArt.Id.Star, Ui.Jade, trail.protection, 3);
             x = Power(x, IconArt.Id.Shield, Ui.Jade, trail.shield, 8 + 2 * trail.shieldLevel);
             x = Power(x, IconArt.Id.Magnet, Ui.Ruby, trail.magnet, 7 + 2 * trail.magnetLevel);
             Power(x, IconArt.Id.Double, Ui.Violet, trail.bonus, 10 + 2 * trail.doubleLevel);
@@ -166,7 +166,7 @@ public sealed partial class DumnaGame
             float nudge = 6 * Sin(Time.unscaledTime * 12);
             if (right) ui.Icon(IconArt.Id.Turn, 155 + nudge, y, 80, honey);
             else ui.Mirrored(IconArt.Id.Turn, 155 - nudge, y, 80, honey);
-            if (prefs.hints) ui.Shadowed(right ? "SWIPE RIGHT" : "SWIPE LEFT", 60, y + 86, 270, 34, 22, honey);
+            ui.Shadowed(right ? "SWIPE RIGHT" : "SWIPE LEFT", 60, y + 86, 270, 34, 22, honey);
             ui.Bar(120, y + 124, 150, 5, left, honey);
             return true;
         }

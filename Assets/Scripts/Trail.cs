@@ -51,7 +51,7 @@ public sealed class Trail
     public int challenge, brushes;
     public bool won;
     // Wildfire chase: logs and branches make the tiger stumble and the fire closes in.
-    // A second stumble before it falls back, a boulder or a missed bend ends the run.
+    // A second stumble before it falls back, or a boulder, ends the run. Missing a bend is a stumble.
     public float stumble, chase = 1.5f;
     public int stumbles, leaps, ducks, turns;
     // Phone tilt, -1..1. Nudges coin reach between lanes; never moves hazards' hit test.
@@ -104,7 +104,8 @@ public sealed class Trail
     public float Speed=>RunSpeed*(1-.42f*Swim-.12f*Climb)*(slowed>0?.78f:1);
 
     // ---- Bends: the path turns right at 40 m and left at 310 m of every 400 m block (see Forest.Line).
-    // Swipe toward the bend inside the window, or run off the edge.
+    // Swipe toward the bend inside the window for a coin bonus; missing it makes the tiger stumble.
+    // Bends in the first 60 m of a run are taken automatically while the camera settles.
     float bendStart;
     bool bendTurned;
     public int bendDir;
@@ -119,12 +120,17 @@ public sealed class Trail
     public float TurnWindow => Math.Max(12, Speed * .75f);
     public float ToBend => bendStart - distance;
     public bool TurnPending => !bendTurned && ToBend <= TurnWindow;
-    void Schedule(float from) { bendStart = NextBend(from, out bendDir); bendTurned = false; }
+    public const int TurnBonus = 2;
+    void Schedule(float from)
+    {
+        bendStart = NextBend(from, out bendDir);
+        bendTurned = bendStart < start + 60;
+    }
     // Returns true when the swipe was used to take a bend rather than to change lane.
     public bool Turn(int dir)
     {
         if (dead || bendTurned || dir != bendDir || ToBend > TurnWindow) return false;
-        bendTurned = true; turns++;
+        bendTurned = true; turns++; paws += TurnBonus;
         return true;
     }
 
@@ -142,7 +148,7 @@ public sealed class Trail
     public Trail(int seed)
     {
         rng = new Random(seed);
-        Schedule(1);
+        Schedule(start + 1);
         Fill();
     }
     public void Steer(int dir)
@@ -315,8 +321,9 @@ public sealed class Trail
         {
             if (!bendTurned)
             {
-                if (protection > 0 || shield > 0) { if (protection <= 0) { shield = 0; protection = .6f; } turns++; }
-                else { Schedule(bendStart + 1); Hit(Token.Edge, true); return; }
+                Schedule(bendStart + 1);
+                Hit(Token.Edge, false);
+                if (dead) return;
             }
             Schedule(bendStart + 1);
         }

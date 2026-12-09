@@ -148,7 +148,7 @@ public sealed partial class DumnaGame
             float y = (H - 400) / 2;
             ui.Glass(16, y, 358, 400);
             float beat = 1 + .08f * Max(0, Sin(Age * 7));
-            ui.Icon(IconArt.Id.Heart, 195 - 30 * beat, y + 14 + 30 * (1 - beat), 60 * beat, Ui.Ruby);
+            ui.Coin(195 - 30 * beat, y + 14 + 30 * (1 - beat), 60 * beat);
             ui.Shadowed("CONTINUE?", 20, y + 76, 350, 46, 32, honey);
             ui.Text(game.CrashTip(), 20, y + 124, 350, 22, 14, Color.white);
             ui.Text("3 seconds of protection   /   Once per run", 20, y + 148, 350, 22, 13, mint);
@@ -156,7 +156,7 @@ public sealed partial class DumnaGame
             if (game.release) ui.Text("Spend coins to return to the trail.", 26, y + 206, 338, 52, 16, mint);
             if (!game.release && ui.Action(IconArt.Id.Double, "EXTRA LIFE AD", 32, y + 206, 326, 54)) { game.ads.Begin(true); return; }
             bool afford = purse >= 25;
-            if (ui.Action(IconArt.Id.Heart, afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
+            if (ui.Action(IconArt.Id.Coin, afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
             {
                 book.Save(); game.Resume(); return;
             }

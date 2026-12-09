@@ -190,7 +190,12 @@ sealed class Ui
         int size = (int)(h * .36f);
         display.fontSize = size;
         float width = display.CalcSize(new GUIContent(s)).x, start = x + (w - icon - 10 - width) / 2;
-        Icon(id, start, y + (h - icon) / 2 + inset, icon, ink);
+        if (id == IconArt.Id.Coin)
+        {
+            Icon(IconArt.Id.Coin, start, y + (h - icon) / 2 + inset, icon, hot ? Dark : Honey);
+            Icon(IconArt.Id.CoinMark, start, y + (h - icon) / 2 + inset, icon, hot ? Honey : new Color(.62f, .38f, .05f));
+        }
+        else Icon(id, start, y + (h - icon) / 2 + inset, icon, ink);
         Text(s, start + icon + 10, y + inset, width + 20, h, size, ink, TextAnchor.MiddleLeft, true);
         return Hit(r);
     }

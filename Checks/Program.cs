@@ -70,18 +70,26 @@ class Checks
         // Bends: a swipe toward the bend inside the window takes it; doing nothing runs off the edge.
         var bend = new Trail(3);
         bend.markers.Clear();
+        while (bend.distance < 100) { bend.markers.Clear(); bend.Tick(.02f); }
         while (bend.ToBend > bend.TurnWindow + 1) { bend.markers.Clear(); bend.Tick(.02f); }
         Require(!bend.Turn(-bend.bendDir), "wrong way is a lane change");
         for (int i = 0; i < 20; i++) { bend.markers.Clear(); bend.Tick(.02f); }
         Require(bend.TurnPending && bend.Turn(bend.bendDir) && !bend.TurnPending, "turn in window");
         for (int i = 0; i < 200; i++) { bend.markers.Clear(); bend.Tick(.02f); }
-        Require(!bend.dead && bend.turns == 1, "turned bend is safe");
+        Require(!bend.dead && bend.turns == 1 && bend.stumbles == 0 && bend.paws == Trail.TurnBonus, "turned bend is safe and pays");
+        // Missing a bend is a stumble, not a fall; missing another while the fire is close gets you caught.
         var fall = new Trail(4);
-        for (int i = 0; i < 800 && !fall.dead; i++) { fall.markers.Clear(); fall.Tick(.02f); }
-        Require(fall.dead && fall.crash == Token.Edge && fall.distance > 40 && fall.distance < 44, "missed bend");
-        Require(fall.Revive() && !fall.dead, "revive after a fall");
-        for (int i = 0; i < 100; i++) { fall.markers.Clear(); fall.Tick(.02f); }
-        Require(!fall.dead, "no second fall from the same bend");
+        for (int i = 0; i < 2000 && fall.stumbles == 0; i++) { fall.markers.Clear(); fall.Tick(.02f); }
+        Require(!fall.dead && fall.stumbles == 1 && fall.distance > 310 && fall.distance < 314, "missed bend stumbles");
+        var start = new Trail(9);
+        for (int i = 0; i < 400; i++) { start.markers.Clear(); start.Tick(.02f); }
+        Require(start.distance > 60 && start.stumbles == 0 && !start.dead, "first bend is automatic");
+        var caught = new Trail(4);
+        for (int i = 0; i < 2000 && caught.stumbles == 0; i++) { caught.markers.Clear(); caught.Tick(.02f); }
+        for (int i = 0; i < 30; i++) { caught.markers.Clear(); caught.Tick(.02f); }
+        caught.markers.Add(new Marker(Token.Log, (int)caught.x, caught.distance + .3f));
+        caught.Tick(.05f);
+        Require(caught.dead && caught.crash == Token.Fire && caught.Revive() && !caught.dead, "caught after a missed bend, then revive");
         // Tilt widens coin reach but never the hazard hit test.
         var lean = Hit(Token.Paw);
         lean.markers.Clear();
