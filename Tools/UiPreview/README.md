@@ -1,12 +1,12 @@
 # UI preview
 
-Renders the OnGUI screens to PNG without Unity, for quick design review.
-`UnityStubs.cs` stands in for the Unity APIs the scripts use and records every GUI draw call;
+Renders the UI screens to PNG without Unity, for quick design review.
+`UnityStubs.cs` stands in for the Unity APIs the scripts use; `PreviewSurface.cs` replaces the UI Toolkit surface and records every draw op;
 `Preview.cs` sets up sample game states; `render.py` draws the recorded calls over a forest backdrop.
 
 ```
 cd Tools/UiPreview
-dotnet run            # writes out/*.json and texture dumps
+dotnet run            # writes out/*.json and texture dumps (offline: dotnet restore -s <empty folder> first)
 python3 render.py     # writes png/*.png (needs Pillow and numpy)
 ```
 

@@ -17,6 +17,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     DenView den;
     CampView camp;
     readonly Ui ui = new Ui();
+    Surface surface;
     readonly Frost frost = new Frost();
     readonly Settings prefs = new Settings();
     readonly Performance performance = new Performance();
@@ -33,6 +34,8 @@ public sealed partial class DumnaGame : MonoBehaviour
     Wildlife wildlife;
     Wildfire fire;
     float tick, lean, opening, streak, follow, resume, flash, unlocked;
+    // Impact feedback: camera shake 0..1, a brief freeze on hits and a field-of-view kick on close calls.
+    float shake, hitStop, kick;
     int dailyBonus, selected;
     bool record, doubled, picked, focused = true;
     string notice = "", newMap = "";
@@ -50,6 +53,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         if (release) ads.Connect(true);
         performance.Apply(prefs);
         ui.InitAudio();
+        surface = new Surface(ui);
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
         eye = new GameObject("Chase camera").AddComponent<Camera>();
         ambience = new Atmosphere(eye);
@@ -95,6 +99,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         ads.Dispose();
         clouds?.Restore();
         frost.Dispose();
+        surface?.Dispose();
         ui.Dispose();
     }
     void OnApplicationPause(bool paused)
@@ -122,7 +127,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         streak = 0;
         record = false;
         doubled = false;
-        resume = follow = flash = 0;
+        resume = follow = flash = shake = hitStop = kick = 0;
         tick = 0;
         lean = 0;
         opening = 0;
@@ -223,7 +228,8 @@ public sealed partial class DumnaGame : MonoBehaviour
             tick += Time.deltaTime;
             picked = false;
         }
-        else
+        // Let an impact shake settle behind the rescue and result screens.
+        else if (shake <= 0)
             return;
         RenderFrame();
     }
@@ -231,6 +237,8 @@ public sealed partial class DumnaGame : MonoBehaviour
     bool RunStep()
     {
         if (resume > 0) { resume = Max(0, resume - Time.unscaledDeltaTime); return false; }
+        // Hold the frame for a few hundredths of a second on a hit so it reads as weight, not a glitch.
+        if (hitStop > 0) { hitStop -= Time.unscaledDeltaTime; return true; }
         performance.Budget(prefs);
         if (written == 0 && prefs.sound) ambience.Call();
         int previousBrush = trail.brushes;
@@ -254,6 +262,9 @@ public sealed partial class DumnaGame : MonoBehaviour
         lean = Lerp(lean, Clamp(trail.velocity * .13f, -1, 1), 1 - Exp(-18 * Time.deltaTime));
         follow = Lerp(follow, trail.x, 1 - Exp(-Time.deltaTime * 10));
         if (trail.stumbles > oldStumbles && prefs.sound) ambience.Hit();
+        if (trail.stumbles > oldStumbles || trail.impact > previousImpact + .2f) { shake = Max(shake, .8f); hitStop = prefs.steady ? 0 : .07f; }
+        if (trail.dead) { shake = 1; hitStop = prefs.steady ? 0 : .12f; }
+        if (trail.near > .49f) kick = 1;
         Discover(); Remember();
         if (trail.dead || trail.won || trail.impact > previousImpact || previousBrush < trail.brushes) Pulse();
         if (trail.won) Finish();
@@ -292,7 +303,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         fire.Draw(trail, Forest.Point(d - 1.5f - trail.chase * .5f, 0) + Vector3.up * 1.2f, mode == Mode.Run || mode == Mode.Rescue, prefs.sound, tick);
         wildlife.Draw(trail, cat, tick, mode == Mode.Run, prefs.quality >= 1);
         ambience.Draw(trail, mode == Mode.Run || mode == Mode.Rescue || (mode == Mode.Result && picked), ultra, prefs.sound, clouds.Wet,
-                      trail.dead && mode != Mode.Result && mode != Mode.Replay, picked, steady);
+                      trail.dead && mode != Mode.Result && mode != Mode.Replay, picked, steady, mode == Mode.Home);
         picked = false;
     }
     void FrameCamera(Vector3 tigerPosition, Quaternion heading, float bendAngle)
@@ -340,36 +351,49 @@ public sealed partial class DumnaGame : MonoBehaviour
         subjectAim.y = trailAim.y;
         eye.transform.LookAt(Vector3.Lerp(trailAim, subjectAim, .65f));
         if (!steady) eye.transform.Rotate(0, 0, -1.35f * lean - .06f * bendAngle);
-        eye.fieldOfView = (replay ? 51 : 56) + (steady ? 0 : 4 * pace + 1.25f * trail.Rise - 1.5f * shoulder);
+        eye.fieldOfView = (replay ? 51 : 56) + (steady ? 0 : 4 * pace + 1.25f * trail.Rise - 1.5f * shoulder + 3.5f * kick * kick);
+        float dt = Min(Time.unscaledDeltaTime, .05f);
+        kick = Max(0, kick - dt * 2.2f);
+        if (shake > 0 && !steady && !replay)
+        {
+            // Layered sines give a jolt that settles quickly without a noise texture.
+            float s = shake * shake * 1.9f, t = Time.unscaledTime * 31;
+            eye.transform.Rotate(s * Sin(t) * Cos(t * .63f), s * Sin(t * 1.37f + 2), s * .7f * Sin(t * .81f + 4));
+        }
+        shake = Max(0, shake - dt * 2.6f);
     }
-    void OnGUI()
+    // Screens are recorded once per frame after the run loop and handed to the UI Toolkit surface.
+    void LateUpdate() => DrawScreens();
+    void DrawScreens()
     {
-        if (trail == null || views == null)
+        if (trail == null || views == null || surface == null)
             return;
         if (mode != shown)
         {
-            // Pause <-> run and settings round trips stay instant; other screens fade and slide in.
+            // Pause <-> run and settings round trips stay instant; other screens fade, settle and slide in.
             bool quick = (shown == Mode.Pause && mode == Mode.Run) || (shown == Mode.Run && mode == Mode.Pause);
             shown = mode;
             shownAt = Time.unscaledTime - (quick ? 1 : 0);
             Current.Enter();
         }
-        float t = SmoothStep(0, 1, Clamp01((Time.unscaledTime - shownAt) / .22f));
-        ui.alpha = ads.active ? 1 : t;
+        float t = Clamp01((Time.unscaledTime - shownAt) / .3f);
+        bool still = ads.active || prefs.steady;
         ui.sound = prefs.sound;
+        ui.steady = prefs.steady;
         ui.frosted = frost.On;
-        if (frost.On)
-        {
-            GUI.matrix = Matrix4x4.identity;
-            var full = new Rect(0, 0, Screen.width, Screen.height);
-            if (frost.Ready) GUI.DrawTexture(full, frost.Texture);
-            else GUI.DrawTexture(full, Texture2D.whiteTexture, ScaleMode.StretchToFill, false, 0, Ui.Dark, 0, 0);
-            // Darken slightly so white text keeps its contrast on bright skies.
-            GUI.DrawTexture(full, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0, new Color(0, .03f, .02f, .28f), 0, 0);
-        }
-        float H = ui.Begin(ads.active ? 0 : (1 - t) * 14);
-        if (ads.active) { adView.Draw(H); return; }
-        Current.Draw(H);
+        float slide = still ? 0 : (1 - SmoothStep(0, 1, t)) * 14;
+        float H = ui.Begin(slide);
+        if (ads.active) adView.Draw(H);
+        else Current.Draw(H);
+        surface.Backdrop(frost.Ready ? frost.Texture : null, frost.On);
+        surface.Frame(still ? 1 : SmoothStep(0, 1, Clamp01(t / .75f)), slide, still ? 1 : Lerp(.96f, 1, Settle(t)));
+        surface.Commit(ui.ops);
+    }
+    // Ease-out with a small overshoot, for things that pop into place.
+    static float Settle(float t)
+    {
+        t = Clamp01(t) - 1;
+        return 1 + 2.4f * t * t * t + 1.4f * t * t;
     }
 }
 }

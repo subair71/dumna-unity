@@ -7,8 +7,8 @@ public sealed partial class DumnaGame
     // Title, wallet, jungle picker and one big PLAY button in the thumb zone; the tiger stays in view.
     sealed class HomeView : View
     {
-        float pickedAt = -1;
-        int direction;
+        float pickedAt = -1, walletAt = -9;
+        int direction, wallet = -1;
         public HomeView(DumnaGame g) : base(g) { }
         public override void Enter() { direction = 0; }
         public override void Escape() { }
@@ -36,6 +36,9 @@ public sealed partial class DumnaGame
             }
             if (open)
             {
+                // A slow glow behind PLAY draws the eye to the one action that matters most.
+                float breathe = prefs.steady ? .5f : .5f + .5f * Sin(Time.unscaledTime * 2.4f);
+                ui.Glow(195, y + 172, 150 + 14 * breathe, new Color(1, .7f, .2f, .12f + .1f * breathe));
                 if (ui.Action(IconArt.Id.Play, "PLAY", 22, y + 146, 346, 54)) game.StartRun();
             }
             else
@@ -63,20 +66,22 @@ public sealed partial class DumnaGame
             ui.Icon(IconArt.Id.Star, 22, 18, 32, honey);
             ui.Text(book.Level.ToString(), 16, 21, 44, 34, 15, dark, TextAnchor.MiddleCenter, true);
             ui.Glass(66, 18, 132, 36, 18);
-            ui.Coins(purse, 72, 18, 36, 18, Color.white);
+            if (wallet != purse) { if (wallet >= 0) { walletAt = Time.unscaledTime; ui.Chime(); } wallet = purse; }
+            float bump = prefs.steady ? 0 : Max(0, 1 - (Time.unscaledTime - walletAt) / .35f);
+            if (bump > 0) ui.Glow(84, 36, 26 + 10 * bump, new Color(1, .8f, .3f, .5f * bump));
+            ui.Coins(purse, 72, 18 - 2 * bump, 36, 18 + 3 * bump, Color.white);
             if (ui.IconBtn(IconArt.Id.Gear, 326, 12, 48, Color.white)) game.OpenSettings();
         }
         void Logo()
         {
             ui.Shadowed("DUMNA", 0, 66, 390, 84, 64, honey);
             // Three claw marks after the wordmark.
-            var m = GUI.matrix;
             for (int i = 0; i < 3; i++)
             {
-                GUIUtility.RotateAroundPivot(20, new Vector2(306 + i * 11, 96));
+                ui.Rotate(20, new Vector2(306 + i * 11, 96));
                 ui.Panel(304 + i * 11, 76, 4, 40, new Color(.98f, .55f, .12f, .85f), 2);
-                GUI.matrix = m;
             }
+            ui.Unrotate();
             ui.Text("R I S E   O F   T H E   W I L D", 10, 146, 370, 22, 14, Color.white);
         }
         void JungleCard(float y, int area, bool open)

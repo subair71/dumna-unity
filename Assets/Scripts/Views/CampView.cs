@@ -64,6 +64,7 @@ public sealed partial class DumnaGame
                 game.notice = win > 0 ? "Found " + win + " coins" : "Earn chests with badges and levels";
                 book.Save();
                 burstAt = now;
+                if (win > 0) ui.Chime(.5f);
             }
             float t = (now - burstAt) / .7f;
             if (t >= 0 && t < 1)
@@ -136,9 +137,9 @@ public sealed partial class DumnaGame
         {
             if (game.busy) { Text("Connecting...", 28, y + 206, 334, 54, 16, mint); return; }
             Text("Private server URL   /   HTTPS", 26, y + 143, 338, 27, 14, mint);
-            game.hostUrl = GUI.TextField(new Rect(31, y + 173, 328, 36), game.hostUrl, 160).Trim().TrimEnd('/');
+            game.hostUrl = ui.Field("host", game.hostUrl, 31, y + 173, 328, 36, 160).Trim().TrimEnd('/');
             Text("Private sync key   /   32 hex digits", 25, y + 213, 340, 25, 13, mint);
-            game.pairing = GUI.PasswordField(new Rect(31, y + 242, 328, 36), game.pairing, '*', 32);
+            game.pairing = ui.Field("pairing", game.pairing, 31, y + 242, 328, 36, 32, true);
             if (Btn("NEW KEY", 31, y + 288, 140, 42))
             {
                 game.pairing = System.Guid.NewGuid().ToString("N"); game.notice = "Save your key before switching phones.";
