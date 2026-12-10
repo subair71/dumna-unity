@@ -178,6 +178,18 @@ sealed class Ui
         Text(s, x, y + inset, w, h, h >= 52 ? 19 : 15, hot ? Dark : Color.white, TextAnchor.MiddleCenter, true);
         return Hit(r);
     }
+    // Two-line selector keeps the setting name visible as its value cycles.
+    public bool Choice(string setting, string value, float x, float y, float w)
+    {
+        var r = new Rect(x, y, w, 50);
+        bool held = Held(r);
+        float shift = held ? 2 : 0;
+        Face(x, y + shift, w, 50 - shift, 12, false, held);
+        Text(setting, x + 13, y + 4 + shift, w - 42, 18, 13, Mint, TextAnchor.MiddleLeft);
+        Text(value, x + 13, y + 20 + shift, w - 42, 25, 18, Color.white, TextAnchor.MiddleLeft, true);
+        Icon(IconArt.Id.Next, x + w - 29, y + 17 + shift, 17, Mint);
+        return Hit(r);
+    }
     // Large call-to-action with an icon before the label.
     public bool Action(IconArt.Id id, string s, float x, float y, float w, float h, bool hot = true)
     {

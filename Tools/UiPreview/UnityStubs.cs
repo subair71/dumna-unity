@@ -185,7 +185,7 @@ namespace Dumna
 {
     using UnityEngine;
     // Public surface of the rendering classes, which are compiled by Unity only.
-    public sealed class Bengal { public readonly Transform root = new Transform(); public void SetCoat(int t) { } public void Dispose() { } public bool Fur { set { } } public void Weather(float w) { } public void Pose(float a, float b, float c, float d, float e, float f, float g, float h, float i) { } }
+    public sealed class Bengal { public readonly Transform root = new Transform(); public void SetCoat(int t) { } public void Dispose() { } public bool Fur { set { } } public void Weather(float w) { } public void Pose(Trail run, float slide, float lean, float idle, float time, float swim) { } }
     public sealed partial class Forest { public static Vector3 Point(float z, float x) => default; public static Quaternion Heading(float z) => default; public void Update(float d, bool dense = true) { } }
     public sealed class Pickups { public void Draw(Trail r) { } }
     public sealed class Monsoon { public float Wet { get; private set; } public void Restore() { } public void Draw(float d, float t, Camera c, bool u, bool w) { } }

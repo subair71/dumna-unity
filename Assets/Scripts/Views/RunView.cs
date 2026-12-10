@@ -12,14 +12,20 @@ public sealed partial class DumnaGame
         // Coin flight particles: start position and launch time, in a small ring buffer.
         readonly Vector2[] from = new Vector2[10];
         readonly float[] launched = new float[10];
-        int nextCoin, lastPaws, lastMark, lastStumbles;
+        Trail displayedRun;
+        int nextCoin, lastPaws, lastMark, lastStumbles, lastMultiplier;
         float popAt = -9, markAt = -9, stumbleAt = -9;
-        static readonly Vector2 Counter = new Vector2(318, 38);
+        static readonly Vector2 Counter = new Vector2(204, 34);
         public RunView(DumnaGame g) : base(g) { }
         public override void Escape() => game.mode = Mode.Pause;
         public override void Enter()
         {
-            if (trail.paws == 0) { lastPaws = 0; lastMark = 0; lastStumbles = 0; for (int i = 0; i < launched.Length; i++) launched[i] = -9; }
+            if (displayedRun == trail) return;
+            displayedRun = trail;
+            lastPaws = trail.paws;
+            lastMark = lastStumbles = nextCoin = 0;
+            popAt = markAt = stumbleAt = -9;
+            for (int i = 0; i < launched.Length; i++) launched[i] = -9;
         }
         // Distance milestones: 100, 250, 500, then every 500 m.
         static int Mark(int m) => m < 100 ? 0 : m < 250 ? 100 : m < 500 ? 250 : m / 500 * 500;
@@ -29,30 +35,42 @@ public sealed partial class DumnaGame
             float now = Time.unscaledTime;
             Track(now);
             Fire(H, now);
-            if (metres.Stale(game.Metres)) metres.text = game.Metres + " m";
-            if (paws.Stale(trail.paws)) paws.text = trail.paws.ToString();
-            ui.Shadowed(metres.text, 20, 10, 200, 52, 38, Color.white, TextAnchor.MiddleLeft);
-            ui.Shadowed(Trail.Areas[trail.zone], 22, 54, 220, 20, 14, Ui.Jungle[trail.zone], TextAnchor.MiddleLeft);
-            float pop = 1 + .35f * Max(0, 1 - (now - popAt) / .25f);
-            float coin = 30 * pop;
-            ui.Coin(Counter.x - coin / 2 - 36, Counter.y - coin / 2, coin);
-            ui.Shadowed(paws.text, Counter.x - 18, 16, 80, 44, (int)(24 * (1 + (pop - 1) * .5f)), honey, TextAnchor.MiddleLeft);
-            if (score.Stale(trail.Score)) score.text = trail.Score.ToString("N0");
-            ui.Shadowed("x" + trail.multiplier + "   " + score.text, 160, 54, 210, 22, 15, Color.white, TextAnchor.MiddleRight);
-            ui.Panel(22, 80, 346, 5, new Color(0, 0, 0, .35f), 2.5f);
-            ui.Panel(22, 80, 346 * Repeat(trail.distance / 200, 1), 5, Ui.Jungle[trail.zone], 2.5f);
-            if (ui.IconBtn(IconArt.Id.Pause, 336, 96, 40, Color.white)) { game.mode = Mode.Pause; game.pad.Clear(); }
+            Header(now);
             Flights(now);
             if (game.resume > 0)
             {
-                ui.Glass(135, H / 2 - 60, 120, 120, 60);
-                ui.Shadowed(CeilToInt(game.resume).ToString(), 135, H / 2 - 60, 120, 120, 64, honey);
+                float beat = prefs.steady ? 0 : 1 - SmoothStep(0, 1, (CeilToInt(game.resume) - game.resume) * 3);
+                float size = 102 + 10 * beat;
+                ui.Glass(195 - size / 2, (H - size) / 2, size, size, size / 2);
+                ui.Shadowed(CeilToInt(game.resume).ToString(), 135, H / 2 - 60, 120, 120, (int)(57 + 7 * beat), honey);
                 return;
             }
             Powers();
             Banner(now);
             if (!Bend(H)) Hint(H);
             Route(H);
+        }
+        void Header(float now)
+        {
+            var accent = Ui.Jungle[trail.zone];
+            ui.Glass(14, 12, 304, 72, 16);
+            ui.Panel(179, 23, 1, 42, new Color(1, 1, 1, .2f), 0);
+            if (metres.Stale(game.Metres)) metres.text = game.Metres + " m";
+            if (paws.Stale(trail.paws)) paws.text = trail.paws.ToString();
+            ui.Text(metres.text, 26, 13, 148, 40, metres.text.Length > 7 ? 26 : 32, Color.white, TextAnchor.MiddleLeft, true);
+            ui.Text(Trail.Areas[trail.zone], 27, 49, 147, 21, 13, mint, TextAnchor.MiddleLeft);
+            float beat = prefs.steady ? 0 : 1 - SmoothStep(0, 1, (now - popAt) / .25f);
+            float coin = 25 + 6 * beat;
+            ui.Coin(Counter.x - coin / 2, Counter.y - coin / 2, coin);
+            ui.Text(paws.text, 225, 14, 83, 38, (int)(24 + 2 * beat), honey, TextAnchor.MiddleLeft, true);
+            if (score.Stale(trail.Score) || lastMultiplier != trail.multiplier)
+            {
+                lastMultiplier = trail.multiplier;
+                score.text = "x" + lastMultiplier + "   " + trail.Score.ToString("N0");
+            }
+            ui.Text(score.text, 192, 49, 115, 21, 14, Color.white, TextAnchor.MiddleLeft);
+            ui.Bar(27, 74, 277, 4, Repeat(trail.distance / 200, 1), accent);
+            if (ui.IconBtn(IconArt.Id.Pause, 328, 15, 48, Color.white)) { game.mode = Mode.Pause; game.pad.Clear(); }
         }
         // Notices pickups and milestones; runs once per frame even though OnGUI repeats.
         void Track(float now)
@@ -97,7 +115,7 @@ public sealed partial class DumnaGame
         // Active power-ups as icons with a draining bar; shapes differ so colour isn't the only cue.
         void Powers()
         {
-            float x = 22;
+            float x = 16;
             x = Power(x, IconArt.Id.Star, Ui.Jade, trail.protection, 3);
             x = Power(x, IconArt.Id.Shield, Ui.Jade, trail.shield, 8 + 2 * trail.shieldLevel);
             x = Power(x, IconArt.Id.Magnet, Ui.Ruby, trail.magnet, 7 + 2 * trail.magnetLevel);
@@ -208,7 +226,11 @@ public sealed partial class DumnaGame
             int challenge = prefs.challenge;
             int left = challenge == 2 ? CeilToInt(Max(0, 60 - trail.elapsed)) : challenge == 1 ? Max(0, 800 - game.Metres) : -1;
             if (task.Stale(challenge * 10000 + left)) task.text = challenge == 2 ? left + " SEC" : challenge == 1 ? left + " m LEFT" : "";
-            if (task.text != "") ui.Shadowed(task.text, 120, 92, 150, 26, 17, mint);
+            if (task.text != "")
+            {
+                ui.Glass(239, 96, 137, 37, 12);
+                ui.Text(task.text, 244, 98, 127, 33, 15, mint, TextAnchor.MiddleCenter, true);
+            }
             string note = trail.near > 0 ? "CLOSE CALL  +3" : d > 74 && d < 100 ? "LOGS IN CENTRE  /  SWIM AT SIDES" :
                 d >= 100 && d < 140 ? (trail.Swim > .2f ? "RIVER SWIM" : "FALLEN LOGS") :
                 d >= 160 && d < 180 ? "ROCK RIDGE" : "";

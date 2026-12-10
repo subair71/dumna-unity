@@ -187,7 +187,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         LogEvent("map_discovered", trail.zone);
     }
     string CrashTip() => trail.crash == Token.Edge ? "Swipe toward the bend to turn" :
-        trail.crash == Token.Fire ? "Two stumbles close together and the fire catches you" :
+        trail.crash == Token.Fire ? "A second stumble lets the fire catch up" :
         trail.crash == Token.Arch ? "Swipe down to duck under branches" :
         trail.crash == Token.Log ? "Swipe up to jump over low obstacles" : "Change lanes to dodge boulders";
 
@@ -273,36 +273,20 @@ public sealed partial class DumnaGame : MonoBehaviour
         float swim = trail.Swim;
         var pos = Forest.Point(d, side) + Vector3.up * ((-.49f + .036f * Sin(tick * 8)) * swim);
         var rot = Forest.Heading(d);
-        cat.root.SetPositionAndRotation(pos, rot * Quaternion.Euler(0, 0, -lean * 5));
+        var forward = rot * Vector3.forward;
+        var ahead = Forest.Heading(d + 6) * Vector3.forward;
+        forward.y = 0;
+        ahead.y = 0;
+        float tilt = Vector3.SignedAngle(forward, ahead, Vector3.up);
+        float idle = 1 - SmoothStep(0, 1, opening * 5);
+        float bodyLean = Clamp(lean + (1 - idle) * tilt * .036f, -1, 1);
+        cat.root.SetPositionAndRotation(pos, rot * Quaternion.Euler(0, 0, -bodyLean * 5));
         cat.Fur = ultra;
-        cat.Pose(trail.cycles, trail.Rise, duck, lean, trail.impact, 1 - SmoothStep(0, 1, opening * 5), tick, trail.Speed, swim);
+        cat.Pose(trail, duck, bodyLean, idle, tick, swim);
         eye.farClipPlane = prefs.quality == 3 ? 100 : prefs.quality == 2 ? 84 : prefs.quality == 1 ? 69 : 54;
         forest.Update(d, ultra);
         tokens.Draw(trail);
-        float intro = 1 - SmoothStep(0, 1, opening);
-        float far = 4.27f + Max(0, .52f - eye.aspect) * 6;
-        float bob = steady ? 0 : .013f * Sin(trail.cycles * 4 * PI) - .068f * trail.impact;
-        float camX = Clamp(follow * 1.85f, -1.85f, 1.85f);
-        // Stay inside the clear forest corridor on bends and lift above passed barriers.
-        float clearance = 0;
-        foreach (var m in trail.markers)
-        {
-            if (!m.IsHazard || Abs(m.lane - follow) > .85f) continue;
-            float behind = d - m.Position(d);
-            if (behind > 0 && behind < far + 3)
-                clearance = Max(clearance, Min(SmoothStep(0, 1, behind / 2), SmoothStep(0, 1, (far + 3 - behind) / 2)));
-        }
-        float tilt = Vector3.SignedAngle(rot * Vector3.forward, Forest.Heading(d + 6) * Vector3.forward, Vector3.up);
-        float film = mode == Mode.Replay ? 1 : 0;
-        Vector3 chase = Forest.Point(d - far, Clamp(camX * .79f + film * .65f, -2.3f, 2.3f)) + Vector3.up * (2.01f + bob + .3f * trail.Rise + .57f * clearance - .23f * film);
-        Vector3 angle = pos + rot * new Vector3(-1.47f + .22f * Sin(tick * .5f), 1.03f, 3.55f + .15f * Cos(tick * .36f));
-        // Arc around the subject without crossing the mesh.
-        eye.transform.position = Vector3.Lerp(chase, angle, intro) - rot * Vector3.right * (1.49f * Sin(PI * intro));
-        eye.transform.LookAt(
-            Vector3.Lerp(Forest.Point(d + 3.8f, camX * .61f) + Vector3.up * (.69f + .26f * trail.Rise),
-                         pos + Vector3.up * .62f + rot * Vector3.forward * .14f, SmoothStep(0, 1, intro * 3.4f)));
-        if (!steady) eye.transform.Rotate(0, 0, -lean * 1.85f - .08f * tilt);
-        eye.fieldOfView = 56 - 2 * intro - 6 * film + (trail.Speed - 10.5f) * .49f + (steady ? 0 : trail.Rise * 2.4f);
+        FrameCamera(pos, rot, tilt);
         clouds.Draw(d, tick, eye, ultra, prefs.weather);
         cat.Weather(Max(clouds.Wet, swim));
         fire.Draw(trail, Forest.Point(d - 1.5f - trail.chase * .5f, 0) + Vector3.up * 1.2f, mode == Mode.Run || mode == Mode.Rescue, prefs.sound, tick);
@@ -310,6 +294,53 @@ public sealed partial class DumnaGame : MonoBehaviour
         ambience.Draw(trail, mode == Mode.Run || mode == Mode.Rescue || (mode == Mode.Result && picked), ultra, prefs.sound, clouds.Wet,
                       trail.dead && mode != Mode.Result && mode != Mode.Replay, picked, steady);
         picked = false;
+    }
+    void FrameCamera(Vector3 tigerPosition, Quaternion heading, float bendAngle)
+    {
+        bool steady = prefs.steady;
+        float portraitOffset = Max(0, .52f - eye.aspect) * 6;
+        if (mode == Mode.Home)
+        {
+            float orbit = steady ? 0 : Sin(tick * .38f);
+            eye.transform.position = tigerPosition + heading * new Vector3(
+                -1.52f + .28f * orbit, 1.08f, 3.52f + portraitOffset);
+            eye.transform.LookAt(tigerPosition + Vector3.up * .65f + heading * Vector3.forward * .14f);
+            eye.fieldOfView = 54;
+            return;
+        }
+
+        // Cut to the trail on Play. Ease back from the shoulder with the first obstacles already in view.
+        bool replay = mode == Mode.Replay;
+        float shoulder = steady || replay ? 0 : 1 - SmoothStep(0, 1, opening);
+        float pace = InverseLerp(8, 24, trail.RunSpeed);
+        float far = 4.65f + portraitOffset + .42f * pace - .38f * shoulder;
+        float trackedSide = Lerp(follow, trail.Reach, .72f) * 1.85f;
+        // Shift slightly outside each bend so hazards in the runner's lane stay visible.
+        float side = Clamp(.88f * trackedSide - .055f * bendAngle + (replay ? .65f : -.48f * shoulder), -2.3f, 2.3f);
+        float clearance = 0;
+        float d = trail.distance;
+        foreach (var marker in trail.markers)
+        {
+            if (!marker.IsHazard || Abs(marker.lane * 1.85f - side) > 1.6f) continue;
+            float behind = d - marker.Position(d);
+            if (behind > 0 && behind < far + 3)
+                clearance = Max(clearance, Min(SmoothStep(0, 1, behind / 2), SmoothStep(0, 1, (far + 3 - behind) / 2)));
+        }
+        float bob = steady ? 0 : .012f * Sin(trail.cycles * 4 * PI) - .045f * trail.impact;
+        float height = 2.05f + bob + .26f * trail.Rise + .57f * clearance - (replay ? .23f : .11f * shoulder);
+        eye.transform.position = Forest.Point(d - far, side) + Vector3.up * height;
+
+        // Follow the centreline through bends. Faster paces show a little more of the path ahead.
+        float lookAhead = 3.8f + 1.55f * pace;
+        var trailAim = Forest.Point(d + lookAhead, .55f * follow * 1.85f) + Vector3.up * (.72f + .19f * trail.Rise);
+        // Aim partway along the horizontal sightline through the tiger, keeping the route's pitch.
+        // This holds the outer lane in frame during quick swipes through a bend.
+        var eyePosition = eye.transform.position;
+        var subjectAim = eyePosition + (tigerPosition - eyePosition) * (1 + lookAhead / far);
+        subjectAim.y = trailAim.y;
+        eye.transform.LookAt(Vector3.Lerp(trailAim, subjectAim, .65f));
+        if (!steady) eye.transform.Rotate(0, 0, -1.35f * lean - .06f * bendAngle);
+        eye.fieldOfView = (replay ? 51 : 56) + (steady ? 0 : 4 * pace + 1.25f * trail.Rise - 1.5f * shoulder);
     }
     void OnGUI()
     {
