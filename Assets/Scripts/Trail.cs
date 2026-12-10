@@ -144,7 +144,9 @@ public sealed class Trail
         Schedule(start + 1);
         Fill();
     }
-    public float Rise => Math.Max(0, 4 * (air / .86f) * (1 - air / .86f));
+    const float JumpDuration = .86f;
+    public float JumpProgress => air > 0 ? 1 - air / JumpDuration : 0;
+    public float Rise => Math.Max(0, 4 * (air / JumpDuration) * (1 - air / JumpDuration));
     public Trail(int seed)
     {
         rng = new Random(seed);
@@ -162,7 +164,7 @@ public sealed class Trail
             descent = 1;
             quickDuck = false;
             queuedLeap = 0;
-            air = .86f;
+            air = JumpDuration;
             crouch = 0;
         }
         else if (air < .18f) queuedLeap = .2f;

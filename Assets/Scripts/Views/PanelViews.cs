@@ -37,24 +37,26 @@ public sealed partial class DumnaGame
         }
         void Result(float H)
         {
-            float age = Age, grow = SmoothStep(0, 1, Clamp01((age - .15f) / .9f));
+            float age = Age, grow = prefs.steady ? 1 : SmoothStep(0, 1, (age - .08f) / .7f);
             float y = H * .5f - 252;
-            if (game.record) Confetti(H, age, y, y + 504);
+            if (game.record && !prefs.steady) Confetti(H, age, y, y + 504);
             ui.Glass(20, y, 350, 504);
             if (game.record) ui.Icon(IconArt.Id.Trophy, 167, y - 34, 56, honey);
             string title = trail.won ? "COMPLETE" : game.record ? "NEW BEST" : "TRAIL ENDED";
             ui.Shadowed(title, 20, y + 18, 350, 52, 34, honey);
-            ui.Text(RoundToInt(game.Metres * grow) + " m", 20, y + 66, 350, 64, 52, Color.white, TextAnchor.MiddleCenter, true);
+            ui.Text(RoundToInt(game.Metres * grow) + " m", 20, y + 62, 350, 58, 48, Color.white, TextAnchor.MiddleCenter, true);
             int coins = trail.paws * (game.doubled ? 2 : 1);
-            ui.Coins(RoundToInt(coins * grow), 145, y + 130, 34, 22, honey);
+            ui.Inset(38, y + 124, 314, 58, 12);
+            ui.Panel(189, y + 133, 1, 40, new Color(1, 1, 1, .2f), 0);
+            ui.Text("COINS", 51, y + 128, 127, 19, 13, mint, TextAnchor.MiddleLeft);
+            ui.Coins(RoundToInt(coins * grow), 50, y + 148, 31, 21, honey);
+            ui.Text("SCORE", 204, y + 128, 134, 19, 13, mint, TextAnchor.MiddleLeft);
+            ui.Text(RoundToInt(trail.Score * grow).ToString("N0"), 204, y + 148, 134, 31, 22, Color.white, TextAnchor.MiddleLeft, true);
             ui.Text(trail.won ? (prefs.challenge == 1 ? "800 m   /   +60 coins" : "60 seconds   /   +20 coins") : game.CrashTip(),
-                    28, y + 168, 334, 22, 14, mint);
-            string score = "SCORE  " + RoundToInt(trail.Score * grow).ToString("N0");
-            ui.Text(game.dailyBonus > 0 ? score + "    /    GOAL BONUS  +" + game.dailyBonus : score + "    /    BEST CHAIN  " + trail.peak,
-                    28, y + 190, 334, 22, 13, honey);
-            Missions(y + 220, age);
-            if (ui.Action(IconArt.Id.Play, "RUN AGAIN", 40, y + 330, 310, 62)) game.StartRun();
-            float row = y + 408;
+                    30, y + 183, 330, 42, 14, Color.white);
+            Missions(y + 228, age);
+            if (ui.Action(IconArt.Id.Play, "RUN AGAIN", 38, y + 345, 314, 56)) game.StartRun();
+            float row = y + 418;
             if (trail.dead && game.written >= 2)
             {
                 if (ui.IconBtn(IconArt.Id.Replay, 62, row, 46, Color.white, "REPLAY")) game.Replay();
@@ -70,21 +72,24 @@ public sealed partial class DumnaGame
         // Mission set progress; a finished set celebrates the new multiplier instead.
         void Missions(float y, float age)
         {
+            ui.Text(game.dailyBonus > 0 ? "GOAL BONUS  +" + game.dailyBonus : "BEST CHAIN  " + trail.peak,
+                    193, y, 157, 20, 13, honey, TextAnchor.MiddleRight);
             if (book.setCompleted)
             {
-                float s = 1 + .12f * Max(0, Sin(age * 6));
-                ui.Text("SET COMPLETE", 40, y + 4, 310, 22, 14, mint);
+                float s = 1 + (prefs.steady ? 0 : .12f * Max(0, Sin(age * 6)) * Clamp01(1 - age));
+                ui.Text("SET COMPLETE", 40, y, 150, 20, 14, mint, TextAnchor.MiddleLeft);
                 ui.Shadowed("MULTIPLIER  x" + book.Multiplier, 40 - 20 * (s - 1), y + 28, 310 + 40 * (s - 1), 52, (int)(32 * s), honey);
                 ui.Text("Next missions are waiting in the Den", 40, y + 82, 310, 20, 13, Color.white);
                 return;
             }
-            ui.Text("MISSIONS   /   x" + book.Multiplier, 40, y, 310, 20, 13, mint, TextAnchor.MiddleLeft);
+            ui.Text("MISSIONS   /   x" + book.Multiplier, 40, y, 150, 20, 13, mint, TextAnchor.MiddleLeft);
             for (int i = 0; i < 3; i++)
             {
                 float r = y + 24 + i * 28;
                 bool done = book.MissionDone(i);
                 ui.Text(book.MissionText(i), 40, r, 200, 24, 13, done ? mint : Color.white, TextAnchor.MiddleLeft);
-                ui.Bar(244, r + 9, 82, 7, (float)book.missionProgress[i] / book.MissionGoal(i), done ? Ui.Jade : honey);
+                float reveal = prefs.steady ? 1 : SmoothStep(0, 1, (age - .12f - i * .06f) / .42f);
+                ui.Bar(244, r + 9, 82, 7, reveal * book.missionProgress[i] / book.MissionGoal(i), done ? Ui.Jade : honey);
                 if (done) ui.Icon(IconArt.Id.Star, 330, r + 2, 20, honey);
             }
         }

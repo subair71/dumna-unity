@@ -142,8 +142,9 @@ public sealed class Bengal
         }
         Resources.UnloadAsset(data);
     }
-    public void Pose(float cycles, float rise, float slide, float lean, float impact, float idle, float time,float speed,float swim)
+    public void Pose(Trail run, float slide, float lean, float idle, float time, float swim)
     {
+        float cycles = run.cycles, rise = run.Rise, impact = run.impact;
         float t = Mathf.Repeat(cycles, 2) * frames * .5f;
         int f = (int)t % frames, g = (f + 1) % frames;
         t -= Mathf.Floor(t);
@@ -154,10 +155,13 @@ public sealed class Bengal
         foreach(var skin in face){skin.SetBlendShapeWeight(0,100*blink);skin.SetBlendShapeWeight(1,100*listen);}
         float breath = (idle+.28f)*Mathf.Sin(time * 2.45f);
         float action = Mathf.Max(rise,slide);
+        // Load the legs over the first few frames of contact, then release into the next stride.
+        float compression = Mathf.Lerp(impact, Mathf.Sin(Mathf.PI * impact), .82f);
         body.localPosition=Vector3.up*(Y(1)*rise + Y(2)*slide + .004f);
-        body.localScale = new Vector3(1 + .015f * impact, 1 - .25f * slide - .048f * impact + .009f*breath, 1+.018f*breath);
+        body.localScale = new Vector3(1 + .021f * compression, 1 - .25f * slide - .067f * compression + .009f*breath, 1+.018f*breath);
         body.localRotation = Quaternion.Euler(0, -90 + lean * 10, 0);
-        float stride=Mathf.InverseLerp(11,24,speed);
+        float stride=Mathf.InverseLerp(11,24,run.Speed);
+        float mix = Mathf.Max(idle,action);
         for(int i=0;i<bone.Length;i++)
         {
             gait.Sample(cycles,i,out var p,out var q);
@@ -166,11 +170,30 @@ public sealed class Bengal
                 p=Vector3.Lerp(p,reach,stride);
                 q=Quaternion.Slerp(q,swing,stride);
             }
-            float mix = Mathf.Max(idle,action);
             bone[i].localPosition=Vector3.Lerp(p,rest[i],mix);
             if (rise>0) q=Quaternion.Slerp(q,Q(1,i),rise);
             if (slide>0) q=Quaternion.Slerp(q,Q(2,i),slide);
             bone[i].localRotation=Quaternion.Slerp(q,Quaternion.identity,idle);
+        }
+        if (rise > 0)
+        {
+            // The chest leads on launch. After the apex the forepaws unfold ahead of the hindquarters.
+            float progress = run.JumpProgress;
+            float pitch = 21 * rise * (1 - 2 * progress);
+            float extend = rise * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.32f, .78f, progress));
+            float gather = rise - extend;
+            bone[0].localRotation *= Quaternion.Euler(0, 0, pitch);
+            bone[3].localRotation *= Quaternion.Euler(0, 0, -.6f * pitch);
+            for (int leg = 0; leg < 4; leg++)
+            {
+                bool fore = leg >= 2;
+                int upper = 8 + leg * 4;
+                float reach = fore ? 10 * extend - 13 * gather : 30 * extend - 15 * gather;
+                float flex = fore ? 9 * extend - 18 * gather : -7 * extend;
+                bone[upper].localRotation *= Quaternion.Euler(0, 0, reach);
+                bone[upper + 1].localRotation *= Quaternion.Euler(0, 0, flex);
+                bone[upper + 3].localRotation *= Quaternion.Euler(0, 0, -.6f * (reach + flex));
+            }
         }
         if(swim>0){
             for(int j=8;j<24;j++){
@@ -183,10 +206,10 @@ public sealed class Bengal
             bone[3].localPosition+=Vector3.up*.16f*swim;
             bone[3].localRotation*=Quaternion.Euler(0,0,16*swim);
         }
-        bone[3].localRotation *= Quaternion.Euler(lean*3,lean*8+idle*7*Mathf.Sin(time*.83f),breath*1.65f-impact*4-idle*8);
-        bone[2].localRotation *= Quaternion.Euler(0,lean*3,breath*1.2f);
+        bone[3].localRotation *= Quaternion.Euler(lean*3,lean*8+idle*7*Mathf.Sin(time*.83f),breath*1.65f+compression*2-idle*8);
+        bone[2].localRotation *= Quaternion.Euler(0,lean*3,breath*1.2f-compression*4);
         for(int i=4;i<8;i++)
-            bone[i].localRotation*=Quaternion.Euler(0,-lean*(i-2)*2.75f+idle*7*Mathf.Sin(time*1.9f-i*.5f),impact*3);
+            bone[i].localRotation*=Quaternion.Euler(0,-lean*(i-2)*2.75f+idle*7*Mathf.Sin(time*1.9f-i*.5f),compression*3);
     }
 }
 }

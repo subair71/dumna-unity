@@ -171,6 +171,50 @@ public sealed partial class Forest
                 stone.Face(t + a * .54f, t + U * .14f, t + U * .14f, t + b * .54f);
             }
         }
+        // Keep the worn earth wide enough for all three lanes. Ferns grow on
+        // the softer, higher verge, which follows the same profile as the bank.
+        static float WornWidth(float z, int side) =>
+            2.52f + .14f * Sin(z * .31f + side) + .07f * Sin(z * .77f - side);
+        static float VergeWidth(float z, int side) =>
+            .47f + .15f * Sin(z * .54f - side) + .08f * Cos(z * 1.13f + side);
+        static float BankHeight(float z, int side, float x)
+        {
+            float fromPath = x - WornWidth(z, side);
+            float width = VergeWidth(z, side);
+            return .12f * Clamp01(fromPath / width)
+                + Max(0, fromPath - width) * (.23f + .14f * Sin(z * .21f + side));
+        }
+        readonly struct TrailRow
+        {
+            public readonly Vector3 leftBank, leftVerge, leftPath, rightPath, rightVerge, rightBank;
+            public TrailRow(float z)
+            {
+                var center = Line(z);
+                var right = Heading(z) * Vector3.right;
+                float left = WornWidth(z, -1), rightWidth = WornWidth(z, 1);
+                leftPath = center - right * left;
+                rightPath = center + right * rightWidth;
+                leftVerge = leftPath - right * VergeWidth(z, -1) + U * .12f;
+                rightVerge = rightPath + right * VergeWidth(z, 1) + U * .12f;
+                leftBank = center - right * 21 + U * BankHeight(z, -1, 21);
+                rightBank = center + right * 21 + U * BankHeight(z, 1, 21);
+            }
+        }
+        void Ground(int z, Surface path, Surface verge)
+        {
+            var near = new TrailRow(z);
+            for (int k = 0; k < Length; k++)
+            {
+                var far = new TrailRow(z + k + 1);
+                float v = (z + k) * .2f, end = (z + k + 1) * .2f;
+                path.Face(near.leftPath, far.leftPath, far.rightPath, near.rightPath, 0, v, 1, end);
+                verge.Face(near.leftVerge, far.leftVerge, far.leftPath, near.leftPath, .06f, v, .18f, end);
+                verge.Face(near.rightPath, far.rightPath, far.rightVerge, near.rightVerge, .74f, v, .86f, end);
+                earth.Face(near.leftBank, far.leftBank, far.leftVerge, near.leftVerge, 0, v, 4, end);
+                earth.Face(near.rightVerge, far.rightVerge, far.rightBank, near.rightBank, 0, v, 4, end);
+                near = far;
+            }
+        }
         public bool dense;
         public void Populate(int id,bool detail)
         {
@@ -179,23 +223,13 @@ public sealed partial class Forest
             rnd = new System.Random(unchecked(id * 7919 + 311));
             int z0 = id * Length;
             int area=Max(0,z0)/200%4;
+            Ridge(z0);
             if(Trail.Ford(z0)){Crossing(z0);Flush();return;}
             if(area==2)Grotto(z0);
-            Ridge(z0);
-            float Edge(float z,int side)=>2.98f+.32f*Sin(z*.45f+side)+.18f*Sin(z*1.24f-side);
-            Vector3 Bank(float z,int side,float x)=>Point(z,x*side)+U*(Max(0,x-Edge(z,side))*(.23f+.14f*Sin(z*.21f+side)));
-            for(int k=0;k<Length;k++){
-                float a=z0+k,b=a+1;
-                float al=Edge(a,-1),ar=Edge(a,1),bl=Edge(b,-1),br=Edge(b,1);
-                var surface=area==2?mosshill:area==1?earth:area==3?grass:floor;
-                if(a%800>=160&&a%800<180)surface=stone;
-                surface.Face(Point(a,-al),Point(b,-bl),Point(b,br),Point(a,ar),0,a/5,1,b/5);
-                foreach(int s in sides){
-                    float x=Edge(a,s),y=Edge(b,s);
-                    if(s<0)earth.Face(Bank(a,s,21),Bank(b,s,21),Bank(b,s,y),Bank(a,s,x),0,a/5,4,b/5);
-                    else earth.Face(Bank(a,s,x),Bank(b,s,y),Bank(b,s,21),Bank(a,s,21),0,a/5,4,b/5);
-                }
-            }
+            var path = area == 2 || z0 % 800 == 160 ? stone : area == 3 ? earth : floor;
+            var verge = area == 2 ? mosshill : area == 0 ? earth : grass;
+            Ground(z0, path, verge);
+            Vector3 Bank(float z,int side,float x)=>Point(z,x*side)+U*BankHeight(z,side,x);
             foreach(int s in sides){
                 int count=area==2?4:area==1?7:area==3?9:13;
                 if(!dense)count=(count+1)/2;

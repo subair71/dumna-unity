@@ -30,14 +30,46 @@ public sealed partial class Forest
                 }
             }
         }
-        void Ridge(int z){
-            Basis(z+10);
-            foreach(int s in sides){
-                float h=R(8,19);
-                Vector3 summit=P(22*s,h,1);
-                for(int k=0;k<12;k++){
-                    Vector3 a=P(s*22,-3,0)+Dir(k*PI/6)*10,b=P(s*22,-3,0)+Dir((k+1)*PI/6)*10;
-                    grass.Face(a,summit,summit,b,0,0,3,3);
+        // Sample both hills from course distance, including each section end.
+        // Shared endpoints keep the skyline continuous when sections recycle.
+        readonly struct Hillside
+        {
+            public readonly Vector3 foot, spur, saddle, crest;
+            public Hillside(float z, int side)
+            {
+                Vector3 center = Line(z), outward = Heading(z) * Vector3.right * side;
+                float spurHeight = 6.4f + 2.1f * Sin(z * .08f + side) + 1.2f * Cos(z * .22f - side);
+                float crestHeight = 14 + 3.7f * Sin(z * .041f - side * 2) + 2.1f * Cos(z * .119f + side);
+                foot = center + outward * (10.3f + .8f * Cos(z * .14f + side)) - U * .7f;
+                spur = center + outward * (15 + 1.1f * Sin(z * .11f - side)) + U * spurHeight;
+                saddle = center + outward * 18.6f + U * (spurHeight * .47f);
+                // Keep the inner wall within the smallest bend radius (80 / pi).
+                crest = center + outward * (23.4f + .75f * Cos(z * .063f + side)) + U * crestHeight;
+            }
+        }
+        void Ridge(int start)
+        {
+            foreach (int side in sides)
+            {
+                var near = new Hillside(start, side);
+                int step = dense ? 4 : 5;
+                for (int k = 0; k < Length; k += step)
+                {
+                    var far = new Hillside(start + k + step, side);
+                    float v = (start + k) / 8f, end = (start + k + step) / 8f;
+                    if (side < 0)
+                    {
+                        grass.Face(near.spur, far.spur, far.foot, near.foot, 1, v, 0, end);
+                        grass.Face(near.saddle, far.saddle, far.spur, near.spur, 2, v, 1, end);
+                        grass.Face(near.crest, far.crest, far.saddle, near.saddle, 3, v, 2, end);
+                    }
+                    else
+                    {
+                        grass.Face(near.foot, far.foot, far.spur, near.spur, 0, v, 1, end);
+                        grass.Face(near.spur, far.spur, far.saddle, near.saddle, 1, v, 2, end);
+                        grass.Face(near.saddle, far.saddle, far.crest, near.crest, 2, v, 3, end);
+                    }
+                    near = far;
                 }
             }
         }
