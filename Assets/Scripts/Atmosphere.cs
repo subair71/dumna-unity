@@ -29,7 +29,11 @@ sealed class Atmosphere
         }
         var clip=AudioClip.Create("Low growl",data.Length,1,22050,false);clip.SetData(data,0);return clip;
     }
-    readonly AudioClip dirt, hard, splash, rustle, crash;
+    readonly AudioClip rustle, crash, thunder;
+    readonly AudioClip[] litter, stone, mud, water;
+    readonly AudioSource lightRain, downpour, sky;
+    float thunderAt;
+    int lastTake = -1;
     readonly Bloom bloom;
     readonly ColorAdjustments grade;
     readonly DepthOfField focus;
@@ -103,11 +107,20 @@ sealed class Atmosphere
         growl=Growl();
         wind.clip=Noise("Wind through leaves",6,.054f,0);
         wind.volume=0;wind.loop=true;wind.Play();
-        dirt=Noise("Paw on soil",.145f,.087f,3);
-        hard=Noise("Paw on stone",.095f,.39f,3.7f);
-        splash=Noise("Wet gravel",.24f,.71f,3);
+        litter=Foley.Paws(Foley.Floor.Litter,6);
+        stone=Foley.Paws(Foley.Floor.Stone,4);
+        mud=Foley.Paws(Foley.Floor.Mud,4);
+        water=Foley.Paws(Foley.Floor.Water,4);
+        lightRain=Loop(Foley.Rain(false));
+        downpour=Loop(Foley.Rain(true));
+        thunder=Foley.Thunder();
+        sky=eye.gameObject.AddComponent<AudioSource>();
         rustle=Noise("Brush",.32f,.47f,2.4f);
         crash=Noise("Impact",.54f,.14f,3);
+    }
+    AudioSource Loop(AudioClip clip){
+        var a=eye.gameObject.AddComponent<AudioSource>();
+        a.clip=clip;a.loop=true;a.volume=0;a.Play();return a;
     }
     public void Draw(Trail run,bool inRun,bool ultra,bool sound,float wet,bool justHit,bool picked,bool steady,bool home=false)
     {
@@ -131,9 +144,24 @@ sealed class Atmosphere
         eye.allowHDR=ultra;
         grade.postExposure.value=Lerp(.24f,.52f,wet);
         bloom.intensity.value=run.zone==3?.32f:.16f;
-        wind.volume=sound?.13f+wet*.17f:0;
-        wind.pitch=.83f+wet*.94f+run.Speed*.012f;
-        effects.mute=ground.mute=!sound;
+        wind.volume=sound?.13f+wet*.07f:0;
+        wind.pitch=.83f+wet*.4f+run.Speed*.012f;
+        effects.mute=ground.mute=sky.mute=!sound;
+        // Rain: separate drops on leaves when it starts, a dense roar at the height of the storm.
+        // Under the Moss Caverns rock it is only heard faintly from outside.
+        float shelter=run.zone==2?.3f:1;
+        float heavy=SmoothStep(0,1,InverseLerp(.35f,.95f,wet));
+        lightRain.volume=sound?.5f*SmoothStep(0,1,InverseLerp(.03f,.4f,wet))*(1-.55f*heavy)*shelter:0;
+        downpour.volume=sound?.58f*heavy*shelter:0;
+        // Distant thunder now and then in heavy rain.
+        float now=Time.unscaledTime;
+        if(wet<.6f)thunderAt=0;
+        else if(thunderAt==0)thunderAt=now+6+14*(float)rng.NextDouble();
+        else if(now>=thunderAt){
+            sky.pitch=.8f+.3f*(float)rng.NextDouble();
+            sky.PlayOneShot(thunder,(.3f+.4f*wet)*shelter);
+            thunderAt=now+18+30*(float)rng.NextDouble();
+        }
         if(!inRun){step=0;previous=0;return;}
         int next=Gallop.Beat(run.cycles);
         if(picked)effects.PlayOneShot(rustle,.27f);
@@ -141,10 +169,16 @@ sealed class Atmosphere
         bool landing=run.air==0 && previous>0;
         if((step!=next && run.air==0)||landing)
         {
-            ground.pitch=.85f+(float)rng.NextDouble()*.27f;
-            ground.PlayOneShot(run.zone==2||Trail.Ford(d)?hard:dirt,landing?.92f:(next%2==0?.41f:.55f));
-            wet=Max(wet,run.Swim);
-            if(wet>.26f)ground.PlayOneShot(splash,wet*.42f);
+            // Padded paws: soft thuds with leaf litter, stone in the caverns, mud in the rain, water at fords.
+            var takes=run.Swim>.05f||Trail.Ford(d)?water:run.zone==2?stone:wet>.45f?mud:litter;
+            int take=rng.Next(takes.Length);
+            if(take==lastTake)take=(take+1)%takes.Length;
+            lastTake=take;
+            float effort=.85f+.3f*InverseLerp(8,24,run.Speed);
+            ground.pitch=.9f+(float)rng.NextDouble()*.2f;
+            ground.PlayOneShot(takes[take],landing?.95f:(next%2==0?.42f:.56f)*effort);
+            // Light rain still leaves the litter damp: a little squelch under the crackle.
+            if(takes==litter&&wet>.2f)ground.PlayOneShot(mud[take%mud.Length],wet*.35f);
         }
         step=next;previous=run.air;
     }

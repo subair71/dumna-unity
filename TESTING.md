@@ -14,6 +14,7 @@ Billing uses two non-consumable Play products, dumna_remove_ads and dumna_starte
 
 ## Test checklist on a phone
 
+- Sound: paw falls on the forest floor, caverns (stone), fords (water) and in rain (mud); rain fades in as separate drops, builds to a downpour with occasional thunder, and is faint under the Moss Caverns. A fresh install, and the first launch after updating, opens in LEVELS.
 - Tiger motion: head stays steady while running and glances toward lane changes; tail swings out on turns, whips on landings, lifts through leaps; panting and pinned ears after a fast stretch; on Home the tiger shifts its weight and looks around. Sun shafts on MEDIUM and above.
 
 - Update from 0.5. Start Adventure and finish 800 m, then finish the timed run. Try the 100–140 m water section from both side lanes and the bridge in the centre. Inspect replay after a collision. Replay reconstructs recent runner poses and nearby obstacles, without replaying rewards or every pickup.
