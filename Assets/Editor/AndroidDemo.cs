@@ -44,15 +44,13 @@ public sealed class AndroidDemo : IPostGenerateGradleAndroidProject
         var dest=Path.Combine(src,"java","com","bilvok","dumna");
         Directory.CreateDirectory(dest);
         bool play=UnityEditor.EditorUserBuildSettings.buildAppBundle;
-        if(play){
-            File.Delete(Path.Combine(dest,"DumnaAds.java"));
-        }else File.Copy(Path.GetFullPath("Native/DumnaAds.java"),Path.Combine(dest,"DumnaAds.java"),true);
+        File.Copy(Path.GetFullPath("Native/DumnaAds.java"),Path.Combine(dest,"DumnaAds.java"),true);
         string service=File.ReadAllText("Native/JungleServices.java");
         if(play)service=System.Text.RegularExpressions.Regex.Replace(service,@"(?s)// BEGIN_BILLING.*?// END_BILLING","");
         File.WriteAllText(Path.Combine(dest,"JungleServices.java"),service);
         ServiceValues(src);
         string gradle=Path.Combine(path,"build.gradle");
-        if(!play&&!File.ReadAllText(gradle).Contains("com.google.android.gms:play-services-ads:"))
+        if(!File.ReadAllText(gradle).Contains("com.google.android.gms:play-services-ads:"))
             File.AppendAllText(gradle,"\ndependencies { implementation 'com.google.android.gms:play-services-ads:24.9.0' }\n");
         if(!play)File.AppendAllText(gradle,"\ndependencies { implementation 'com.android.billingclient:billing:8.3.0' }\n");
         if(!File.ReadAllText(gradle).Contains("com.google.firebase:firebase-bom:"))
@@ -77,8 +75,8 @@ dependencies {
         const string id="com.google.android.gms.ads.APPLICATION_ID";
         foreach(var e in app.Elements("meta-data"))
             if((string)e.Attribute(android+"name")==id){e.Remove();break;}
-        if(!play)app.Add(new XElement("meta-data",new XAttribute(android+"name",id),
-            new XAttribute(android+"value","ca-app-pub-3940256099942544~3347511713")));
+        app.Add(new XElement("meta-data",new XAttribute(android+"name",id),
+            new XAttribute(android+"value",play ? "ca-app-pub-6783312363438752~8771464232" : "ca-app-pub-3940256099942544~3347511713")));
         if(doc.Root.GetNamespaceOfPrefix("tools")==null)doc.Root.SetAttributeValue(XNamespace.Xmlns+"tools",tools.NamespaceName);
         doc.Root.AddFirst(new XElement("uses-permission",new XAttribute(android+"name","com.google.android.gms.permission.AD_ID"),new XAttribute(tools+"node","remove")));
         doc.Save(manifest);

@@ -98,7 +98,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     }
     void OnApplicationPause(bool paused)
     {
-        if (!paused && mode == Mode.Home && !book.adFree && ads.online) ads.Open();
+        if (!release && !paused && mode == Mode.Home && !book.adFree && ads.online) ads.Open();
         if (paused && mode == Mode.Run)
             mode = Mode.Pause;
         pad.Clear();
@@ -163,14 +163,17 @@ public sealed partial class DumnaGame : MonoBehaviour
         mode = Mode.Result;
         if (!release && complete && !book.adFree) ads.AfterRun();
     }
-    // Rewarded ad completed: an extra life during rescue, otherwise double this run's coins once.
-    void Pay()
+    void ApplyAdReward()
     {
         if (mode == Mode.Rescue)
         {
             if (book.FreeLife(trail)) { book.Save(); LogEvent("rewarded_life", 1); Resume(); }
             return;
         }
+        DoubleCoins();
+    }
+    void DoubleCoins()
+    {
         if (doubled || mode != Mode.Result) return;
         doubled = true; LogEvent("rewarded_coins", trail.paws);
         book.wallet += trail.paws;
@@ -195,12 +198,12 @@ public sealed partial class DumnaGame : MonoBehaviour
         frost.Set(eye, Frosted);
         frost.Blur();
         PollStore();
-        ads.Banner(mode == Mode.Home && !ads.active && !book.adFree);
+        ads.Banner(!release && mode == Mode.Home && !ads.active && !book.adFree);
         AudioListener.pause = !prefs.sound || !focused || ads.active || mode == Mode.Pause || mode == Mode.Settings;
         if (!focused) return;
         if (ads.active)
         {
-            if (ads.Tick()) Pay();
+            if (ads.Tick()) ApplyAdReward();
             if (Input.GetKeyDown(KeyCode.Escape)) ads.Close();
             return;
         }

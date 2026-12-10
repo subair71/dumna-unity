@@ -142,6 +142,10 @@ public sealed partial class DumnaGame
     sealed class RescueView : View
     {
         public RescueView(DumnaGame g) : base(g) { }
+        public override void Enter()
+        {
+            if (game.release) game.ads.Connect(true);
+        }
         public override void Escape() => game.Finish();
         public override void Draw(float H)
         {
@@ -153,8 +157,19 @@ public sealed partial class DumnaGame
             ui.Text(game.CrashTip(), 20, y + 124, 350, 22, 14, Color.white);
             ui.Text("3 seconds of protection   /   Once per run", 20, y + 148, 350, 22, 13, mint);
             ui.Coins(purse, 150, y + 172, 28, 16, honey);
-            if (game.release) ui.Text("Spend coins to return to the trail.", 26, y + 206, 338, 52, 16, mint);
-            if (!game.release && ui.Action(IconArt.Id.Double, "EXTRA LIFE AD", 32, y + 206, 326, 54)) { game.ads.Begin(true); return; }
+            if (game.ads.ExtraLifeReady())
+            {
+                if (ui.Action(IconArt.Id.Double, "WATCH AD FOR 1 EXTRA LIFE", 32, y + 206, 326, 54))
+                {
+                    game.ads.Begin(true, extraLife: true);
+                    return;
+                }
+            }
+            else
+            {
+                string status = !game.release && !game.ads.online ? "Enable test ads in Settings to watch." : "Extra life ad currently unavailable";
+                ui.Text(status, 26, y + 206, 338, 52, 16, mint);
+            }
             bool afford = purse >= 25;
             if (ui.Action(IconArt.Id.Coin, afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
             {
@@ -207,7 +222,7 @@ public sealed partial class DumnaGame
         {
             var ads = game.ads;
             Panel(-400, -300, 1190, H + 600, dark);
-            if (ads.native) { Text("TEST AD", 0, H / 2 - 20, 390, 40, 16, honey); return; }
+            if (ads.native) { Text(game.release ? "REWARDED AD" : "TEST AD", 0, H / 2 - 20, 390, 40, 16, honey); return; }
             float y = H * .5f - 155;
             Text("DUMNA    /    DEMO AD", 20, y, 350, 29, 13, mint);
             Text("FIREFLY GROVE", 15, y + 42, 360, 51, 36, Color.white);
@@ -220,11 +235,11 @@ public sealed partial class DumnaGame
             float wait = ads.bonus ? 5 : 2;
             Panel(35, y + 230, 320 * Clamp01(ads.elapsed / wait), 3, honey);
             bool ready = ads.elapsed >= wait;
-            string label = ready ? (ads.bonus ? (game.mode == Mode.Rescue ? "CLAIM EXTRA LIFE" : "CLAIM DOUBLE COINS") : "CONTINUE")
+            string label = ready ? (ads.bonus ? "CLAIM DOUBLE COINS" : "CONTINUE")
                                  : "DEMO   /   " + CeilToInt(wait - ads.elapsed) + " s";
             if (Btn(label, 35, y + 251, 320, 52, ready) && ready)
             {
-                if (ads.bonus) game.Pay();
+                if (ads.bonus) game.DoubleCoins();
                 ads.Close();
             }
             if (Btn(ads.bonus ? "SKIP REWARD" : "CLOSE", 105, y + 316, 180, 46)) ads.Close();

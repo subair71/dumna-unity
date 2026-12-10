@@ -5,7 +5,8 @@ sealed class AdBreaks
 {
     public bool active, bonus, online, native;
     public float elapsed;
-    bool banner;
+    bool banner, requireNativeReward, rewardReady;
+    float nextRewardCheck;
     int runs;
     float last=-100;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -29,6 +30,8 @@ sealed class AdBreaks
             }
             online=enable;
             banner=false;
+            rewardReady=false;
+            nextRewardCheck=0;
             Invoke(enable?"start":"stop",host);
         }catch(System.Exception){online=false;}
 #endif
@@ -46,7 +49,7 @@ sealed class AdBreaks
         if(!online||active||Time.realtimeSinceStartup-last<120)return;
         try{
             if(!bridge.CallStatic<bool>("readyOpen"))return;
-            last=Time.realtimeSinceStartup;active=native=true;bonus=false;elapsed=0;
+            last=Time.realtimeSinceStartup;active=native=true;bonus=false;requireNativeReward=false;elapsed=0;
             Invoke("open",host);
         }catch(System.Exception){native=false;active=false;}
 #endif
@@ -55,9 +58,26 @@ sealed class AdBreaks
     {
         if(++runs%3==0 && Time.realtimeSinceStartup-last>90)Begin(false);
     }
-    public void Begin(bool reward)
+    public bool ExtraLifeReady()
+    {
+#if UNITY_ANDROID && !UNITY_EDITOR
+        if (!online || active) return false;
+        if (Time.realtimeSinceStartup >= nextRewardCheck)
+        {
+            nextRewardCheck = Time.realtimeSinceStartup + 0.5f;
+            try { rewardReady = bridge.CallStatic<bool>("rewardReady", host); }
+            catch (System.Exception) { rewardReady = false; }
+        }
+        return rewardReady;
+#else
+        return false;
+#endif
+    }
+    public void Begin(bool reward, bool extraLife = false)
     {
         if(active)return;
+        requireNativeReward=extraLife;
+        rewardReady=false;
         elapsed=0;bonus=reward;active=true;native=false;
         last=Time.realtimeSinceStartup;
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -68,6 +88,7 @@ sealed class AdBreaks
             }catch(System.Exception){native=false;}
         }
 #endif
+        if (requireNativeReward && !native) active=false;
     }
     public bool Tick()
     {
@@ -77,11 +98,11 @@ sealed class AdBreaks
         if(native){
             try{
                 int status=bridge.CallStatic<int>("poll");
-                if(status==0 && elapsed<90)return false;
+                if(status==0 && (requireNativeReward || elapsed<90))return false;
                 native=false;
-                if(status>0){active=false;return bonus&&status==2;}
+                if(requireNativeReward || status>0){active=false;return bonus&&status==2;}
                 elapsed=0;
-            }catch(System.Exception){native=false;elapsed=0;}
+            }catch(System.Exception){native=false;elapsed=0;if(requireNativeReward)active=false;}
         }
 #endif
         return false;
