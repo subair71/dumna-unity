@@ -120,8 +120,10 @@ public sealed partial class DumnaGame : MonoBehaviour
     {
         trail = new Trail(Random.Range(1, 999999));
         trail.Configure(prefs.pace, book.levels, book.outfit, book.Multiplier);
-        trail.StartAt(selected);
+        // Mode and level are set before StartAt so the first chunks already use the level's difficulty.
         trail.challenge = prefs.challenge;
+        trail.level = book.levelPick;
+        trail.StartAt(selected);
         unlocked = 0; written = 0; wildlife.Reset();
         dailyBonus = 0;
         streak = 0;

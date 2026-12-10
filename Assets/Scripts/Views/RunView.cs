@@ -267,12 +267,14 @@ public sealed partial class DumnaGame
         {
             float d = trail.distance % 800;
             int challenge = prefs.challenge;
-            int left = challenge == 2 ? CeilToInt(Max(0, 60 - trail.elapsed)) : challenge == 1 ? Max(0, 800 - game.Metres) : -1;
-            if (task.Stale(challenge * 10000 + left)) task.text = challenge == 2 ? left + " SEC" : challenge == 1 ? left + " m LEFT" : "";
+            int left = challenge == 2 ? CeilToInt(Max(0, 60 - trail.elapsed)) : challenge == 1 ? Max(0, Trail.LevelGoal(trail.level) - game.Metres) : -1;
+            if (task.Stale(challenge * 10000 + left + trail.level * 100000))
+                task.text = challenge == 2 ? left + " SEC" : challenge == 1 ? "LEVEL " + trail.level + "  /  " + left + " m" : "";
             if (task.text != "")
             {
-                ui.Glass(239, 96, 137, 37, 12);
-                ui.Text(task.text, 244, 98, 127, 33, 15, mint, TextAnchor.MiddleCenter, true);
+                float w = challenge == 1 ? 177 : 137;
+                ui.Glass(376 - w, 96, w, 37, 12);
+                ui.Text(task.text, 381 - w, 98, w - 10, 33, 15, mint, TextAnchor.MiddleCenter, true);
             }
             string note = trail.near > 0 ? "CLOSE CALL  +3" : d > 74 && d < 100 ? "LOGS IN CENTRE  /  SWIM AT SIDES" :
                 d >= 100 && d < 140 ? (trail.Swim > .2f ? "RIVER SWIM" : "FALLEN LOGS") :

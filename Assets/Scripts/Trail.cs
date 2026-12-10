@@ -70,9 +70,25 @@ public sealed class Trail
         }
     }
     public bool Expired=>challenge==2&&elapsed>=60;
-    public bool AdventureDone=>challenge==1&&distance-start>=800;
+    public bool AdventureDone=>challenge==1&&distance-start>=LevelGoal(level);
     public float Climb=>distance%800>=160&&distance%800<180?1:0;
-    public static readonly string[] Modes={"ENDLESS","ADVENTURE","60 SEC"};
+    public static readonly string[] Modes={"ENDLESS","LEVELS","60 SEC"};
+
+    // ---- Levels (LEVELS mode): numbered courses that get longer and harder.
+    // Level 1 is 600 m of gentle chunks; each level adds 200 m up to 2400 m, and every third level
+    // raises the lowest obstacle tier. Stars: one for finishing, one for the coin target, one for no stumbles.
+    public const int MaxLevel = 30;
+    public int level = 1;
+    public static int LevelGoal(int n) => Math.Min(2400, 400 + 200 * Clamp(n));
+    public static int LevelFloor(int n) => Math.Min(3, (Clamp(n) - 1) / 3);
+    public static int LevelReward(int n) => 40 + 20 * Math.Min(10, Clamp(n));
+    public static int CoinTarget(int n) => LevelGoal(n) * CoinsPer100 / 100;
+    // Roughly half the coins placed on the trail; Checks recalculates it from the chunk library.
+    public const int CoinsPer100 = 4;
+    static int Clamp(int n) => Math.Max(1, Math.Min(MaxLevel, n));
+    public bool CoinStar => collected >= CoinTarget(level);
+    public bool CleanStar => stumbles == 0;
+    public int Stars => !won || challenge != 1 ? 0 : 1 + (CoinStar ? 1 : 0) + (CleanStar ? 1 : 0);
     public float RunSpeed => SpeedAt(distance);
     float SpeedAt(float d) => pace==0?Math.Min(15f,8f+(d-start)/215):
                               pace==2?Math.Min(24f,14f+(d-start)/110):
@@ -228,6 +244,7 @@ public sealed class Trail
     {
         float run = next - start;
         int tier = (int)(run / (pace == 0 ? 420 : pace == 2 ? 220 : 300));
+        if (challenge == 1) tier = Math.Max(tier, LevelFloor(level));
         return Math.Min(pace == 0 ? 2 : 3, tier);
     }
     // Hazards stay off the river crossing and the moment of each bend.
@@ -314,9 +331,9 @@ public sealed class Trail
         cycles += advance / (5.12f + Math.Max(0,Speed-11)*.13f);
         distance += advance;
         if(AdventureDone||Expired){
-            if(AdventureDone)distance=start+800;
+            if(AdventureDone)distance=start+LevelGoal(level);
             won=true;
-            paws+=challenge==1?60:20;
+            paws+=challenge==1?LevelReward(level):20;
             return;
         }
         if (distance >= bendStart + 2)
