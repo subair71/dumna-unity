@@ -4,7 +4,7 @@ namespace Dumna
 {
 public sealed class Pickups
 {
-    // Slots 0-6 follow Token; 7 and 8 hold red and blue coins.
+    // Slots 0-6 follow Token; 7 and 8 hold red and blue coins. Gaps are part of the forest.
     readonly List<Transform>[] pool = new List<Transform>[9];
     readonly int[] counts = new int[9];
     public Pickups()
@@ -69,6 +69,7 @@ public sealed class Pickups
         System.Array.Clear(counts, 0, counts.Length);
         foreach (var m in run.markers)
         {
+            if(m.type==Token.Gap)continue;
             int k=m.type==Token.Paw&&m.value>1?5+m.value:(int)m.type;
             if (m.at - run.distance > 66 || m.at < run.distance - 4 || (m.used && !m.IsHazard))
                 continue;
@@ -82,7 +83,8 @@ public sealed class Pickups
             t.rotation = Forest.Heading(z);
             if (!m.IsHazard)
             {
-                t.position += Vector3.up * (.86f + .08f * Mathf.Sin(m.at + run.distance));
+                // Zip line coins hang at the tiger's height under the rope.
+                t.position += Vector3.up * (.86f + 2.4f * Trail.ZipAt(m.at) + .08f * Mathf.Sin(m.at + run.distance));
                 if(m.type==Token.Paw && (run.magnet>0||run.Boosting)){
                     float pull=Mathf.SmoothStep(0,1,Mathf.InverseLerp(7,.55f,m.at-run.distance));
                     t.position=Vector3.Lerp(t.position,Forest.Point(run.distance+.5f,run.Reach*1.85f)+Vector3.up*(.78f+run.Rise),pull);

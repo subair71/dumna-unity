@@ -199,6 +199,7 @@ public static class DumnaBuild
         Jewel("Gold", new Color(1, .62f, .053f));
         Jewel("Ruby", new Color(1, .1f, .16f));
         Jewel("Sapphire", new Color(.12f, .45f, 1));
+        Jewel("Steel", new Color(.42f, .45f, .5f));
         Jewel("Jade", new Color(.06f, .98f, .88f));
         Jewel("Violet", new Color(.92f, .35f, 1));
         Surface("Cane","bark_brown_01",null,.33f,new Color(.45f,.81f,.24f),true);

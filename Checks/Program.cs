@@ -28,7 +28,7 @@ class Checks
         foreach (var m in r.markers)
             if (!m.used && m.at == row && m.lane == r.target)
             {
-                if (m.type == Token.Log && t < .3f && r.air <= 0) r.Jump();
+                if ((m.type == Token.Log || m.type == Token.Gap) && t < .3f && r.air <= 0) r.Jump();
                 if (m.type == Token.Arch && t < .25f && r.crouch <= 0) r.Slide();
             }
     }
@@ -183,7 +183,7 @@ class Checks
                         run.Tick(1f / 60);
                     }
                     int coins = seen.Count(m => m.type == Token.Paw);
-                    Require(run.won && !run.dead && run.stumbles == 0, $"bot clears level {lv} pace {speed} seed {seed}");
+                    Require(run.won && !run.dead && run.stumbles == 0, $"bot clears level {lv} pace {speed} seed {seed} d={run.distance:0.0} crash={run.crash} st={run.stumbles} won={run.won} steps={steps}");
                     Require(run.Score >= 0 && Math.Abs(run.distance - (seed % 4) * 200 - Trail.LevelGoal(lv)) < .01f, $"level {lv} ends at goal");
                     int paws = run.paws; run.Tick(1f / 60);
                     Require(run.paws == paws && run.Stars >= 2 && run.CleanStar, $"level {lv} pays once, clean star");
@@ -211,7 +211,7 @@ class Checks
                 var due = power.markers.Where(m => !m.used && m.IsHazard && m.at <= power.distance + power.Speed / 60 + .52f).ToList();
                 power.Tick(1f / 60);
                 boostedHits += power.stumbles - s0;
-                foreach (var m in due) if (m.used && Math.Abs(power.x - m.Lane) <= .475f && !(m.type == Token.Log && power.Rise > .32f) && !(m.type == Token.Arch && power.crouch > 0)) clipped++;
+                foreach (var m in due) if (m.used && Math.Abs(power.x - m.Lane) <= .475f && !((m.type == Token.Log || m.type == Token.Gap) && power.Rise > .32f) && !(m.type == Token.Arch && power.crouch > 0)) clipped++;
             }
             Require(!power.dead && power.protection > 0, $"boost {bn} leaves grace");
             power.power = 1;
@@ -228,6 +228,63 @@ class Checks
         while (tiers.distance < 1500) { foreach (var m in tiers.markers) if (m.type == Token.Paw) values.Add(m.value); tiers.markers.Clear(); tiers.power = 1; tiers.Boost(); tiers.Tick(.05f); }
         Require(values.SetEquals(new[] { 1, 2, 3 }), "gold, red and blue coins appear");
         Console.WriteLine($"Boost: head start + 25 boosts to {power.distance:0} m with no hits, {clipped} hazards clipped; red and blue coins appear.");
+        // Forks: taking the other way mirrors the rest of the course, which stays continuous and smooth.
+        Route.Reset();
+        var fork = new Trail(8);
+        while (!(fork.TurnPending && fork.bendFork)) { fork.markers.Clear(); fork.Tick(.02f); }
+        Require(fork.bendDir == -1 && fork.Turn(1) && fork.forks == 1 && Route.Flipped(310) && Route.Sign(400) == -1, "fork turn the other way");
+        for (int i = 0; i < 50; i++) { fork.markers.Clear(); fork.Tick(.02f); }
+        while (!fork.TurnPending) { fork.markers.Clear(); fork.Tick(.02f); }
+        Require(!fork.dead && fork.stumbles == 0 && !fork.bendFork && fork.bendDir == -1 && fork.Turn(-1), "mirrored course after fork: next bend turns left");
+        for (int i = 0; i < 50; i++) { fork.markers.Clear(); fork.Tick(.02f); }
+        while (!(fork.TurnPending && fork.bendFork)) { fork.markers.Clear(); fork.Tick(.02f); }
+        Require(fork.bendDir == 1 && fork.Turn(1) && Route.Flips == 1 && fork.forks == 2, "second fork the usual way");
+        Route.Choose(1110);
+        float worst = 0, turnJump = 0;
+        for (float z = -20; z < 1600; z += .5f)
+        {
+            Route.Center(z, out float ax, out _, out float af); Route.Center(z + .5f, out float bx, out _, out float bf); Route.Center(z + 1, out float cx, out _, out float cf);
+            float step = (float)Math.Sqrt((bx - ax) * (bx - ax) + (bf - af) * (bf - af));
+            worst = Math.Max(worst, Math.Abs(step - .5f));
+            double h1 = Math.Atan2(bx - ax, bf - af), h2 = Math.Atan2(cx - bx, cf - bf), dh = Math.Abs(Math.IEEERemainder(h2 - h1, 2 * Math.PI));
+            turnJump = Math.Max(turnJump, (float)dh);
+        }
+        Require(worst < .01f && turnJump < .04f, $"forked course continuous (step error {worst:0.000}, heading step {turnJump:0.000})");
+        Route.Alternate(350, 310, out float altX, out _, out float altF); Route.Base(350, out float baseX, out float baseF);
+        Require(Math.Abs(altX - baseX) < .01f && Math.Abs(altF - baseF) < .01f, "untaken branch is the original course");
+        Route.Reset();
+        // Cliff gaps: jump or fall; a shield springs you over; a continue lands on the far edge.
+        Trail GapRun(bool jump, bool shield)
+        {
+            var g = new Trail(12);
+            while (g.distance < Trail.Gaps[0] - 30 && !g.dead) { g.markers.RemoveAll(m => m.type != Token.Gap); g.Tick(.02f); }
+            while (!g.dead && g.distance < Trail.Gaps[0] + 8)
+            {
+                g.markers.RemoveAll(m => m.type != Token.Gap);
+                if (shield) g.shield = 1;
+                if (jump && g.air <= 0 && Trail.Gaps[0] - g.distance < g.Speed * .3f && Trail.Gaps[0] > g.distance) g.Jump();
+                g.Tick(.02f);
+            }
+            return g;
+        }
+        var fallen = GapRun(false, false);
+        Require(fallen.dead && fallen.crash == Token.Gap, "no jump falls");
+        Require(fallen.Revive() && !Trail.InGap(fallen.distance) && fallen.distance > Trail.Gaps[0] + Trail.GapLength, "continue lands past the gap");
+        Require(!GapRun(true, false).dead && !GapRun(false, true).dead, "jump or shield clears the gap");
+        // Zip line: centred, no hazards, coins; mine cart section exists.
+        var zip = new Trail(21); zip.Configure(1, new int[3]); zip.Steer(1);
+        int zipHazards = 0; bool hung = false;
+        while (zip.distance < Trail.ZipStart + Trail.ZipLength + 2 && !zip.dead)
+        {
+            if (zip.distance < Trail.ZipStart - 40) zip.markers.RemoveAll(m => m.IsHazard);
+            foreach (var m in zip.markers) if (m.IsHazard && Trail.ZipAt(m.at) > 0) zipHazards++;
+            if (zip.Hang > .5f) { hung = true; zip.Steer(1); zip.Jump(); Require(zip.target == 0 && zip.air == 0, "zip keeps the tiger on the rope"); }
+            zip.shield = 1; zip.protection = 1;
+            zip.Tick(.02f);
+        }
+        Require(hung && zipHazards == 0 && zip.paws > 0, $"zip line: hung, {zipHazards} hazards, {zip.paws} coins");
+        Require(Trail.CartAt(540) == 1 && Trail.CartAt(300) == 0 && Trail.CartAt(1340) == 1, "mine cart in Moss Caverns");
+        Console.WriteLine($"Set pieces: forks mirror the course (step error {worst:0.000}), gaps, shield spring, zip line with coins, cart.");
         Console.WriteLine($"Levels: {levelRuns} bot runs cleared; coin star asks {coinShare:P0} of placed coins; hazards per 100 m L1 {hazardsEarly / 12:0.0}, L10 {hazardsLate / 12:0.0}.");
         Console.WriteLine(
             "Gameplay PASS: pickups, shield, lane limits, stumble and fire, bends, tilt, leap, slide, 150000 simulation steps.");
