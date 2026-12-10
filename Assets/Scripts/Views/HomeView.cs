@@ -15,8 +15,8 @@ public sealed partial class DumnaGame
             ui.Backdrop(300);
             TopBar();
             Logo();
-            // The test banner ad sits at the bottom edge when Google test ads are on.
-            float bottom = H - (!game.release && !book.adFree ? 62 : 0);
+            // Leave room below navigation for the Android banner.
+            float bottom = H - (!book.adFree ? 62 : 0);
             Tabs(bottom);
             int area = game.selected;
             bool open = book.Open(area);

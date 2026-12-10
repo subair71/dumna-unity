@@ -47,6 +47,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         prefs.Load();
         CreateViews();
         StartSync(); StartServices();
+        if (release) ads.Connect(true);
         performance.Apply(prefs);
         ui.InitAudio();
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
@@ -161,7 +162,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         book.Save();
         LogEvent("run_end", Metres);
         mode = Mode.Result;
-        if (!release && complete && !book.adFree) ads.AfterRun();
+        if (complete && !book.adFree) ads.AfterRun(release);
     }
     void ApplyAdReward()
     {
@@ -198,7 +199,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         frost.Set(eye, Frosted);
         frost.Blur();
         PollStore();
-        ads.Banner(!release && mode == Mode.Home && !ads.active && !book.adFree);
+        ads.Banner(mode == Mode.Home && !ads.active && !book.adFree);
         AudioListener.pause = !prefs.sound || !focused || ads.active || mode == Mode.Pause || mode == Mode.Settings;
         if (!focused) return;
         if (ads.active)

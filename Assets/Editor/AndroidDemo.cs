@@ -52,6 +52,8 @@ public sealed class AndroidDemo : IPostGenerateGradleAndroidProject
         string gradle=Path.Combine(path,"build.gradle");
         if(!File.ReadAllText(gradle).Contains("com.google.android.gms:play-services-ads:"))
             File.AppendAllText(gradle,"\ndependencies { implementation 'com.google.android.gms:play-services-ads:24.9.0' }\n");
+        if(!File.ReadAllText(gradle).Contains("com.google.android.ump:user-messaging-platform:"))
+            File.AppendAllText(gradle,"\ndependencies { implementation 'com.google.android.ump:user-messaging-platform:4.0.0' }\n");
         if(!play)File.AppendAllText(gradle,"\ndependencies { implementation 'com.android.billingclient:billing:8.3.0' }\n");
         if(!File.ReadAllText(gradle).Contains("com.google.firebase:firebase-bom:"))
             File.AppendAllText(gradle,@"

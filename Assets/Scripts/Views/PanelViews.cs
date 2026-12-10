@@ -125,13 +125,18 @@ public sealed partial class DumnaGame
             if (game.release)
             {
                 if (Btn("PRIVACY AND SUPPORT", 38, y + 347, 314, 48)) Application.OpenURL(PrivacyPage);
-                Text("Manage online data under Camp / Privacy.", 25, y + 397, 340, 46, 12, mint);
+
             }
             else
             {
                 if (Btn("Google test ads      " + (game.ads.online ? "ON" : "OFF"), 38, y + 347, 314, 48)) game.ads.Connect(!game.ads.online);
-                Text("ON connects to Google for this session.\nOFF uses local demos. No real ad revenue.", 25, y + 397, 340, 46, 12, mint);
+
             }
+            if (game.ads.NeedsPrivacyOptions())
+            {
+                if (Btn("AD PRIVACY CHOICES", 38, y + 399, 314, 42)) game.ads.OpenPrivacyOptions();
+            }
+            else Text(game.release ? "Manage online data under Camp / Privacy." : "OFF uses local demos. No real ad revenue.", 25, y + 397, 340, 46, 12, mint);
             if (Btn("Hints " + (prefs.hints ? "on" : "off"), 38, y + 447, 74, 46)) prefs.hints = !prefs.hints;
             if (Btn(prefs.fps == 3 ? "Auto FPS" : Performance.Targets[prefs.fps] + " FPS", 118, y + 447, 76, 46)) prefs.fps = (prefs.fps + 1) % 4;
             if (Btn(prefs.haptics ? "Buzz on" : "Buzz off", 200, y + 447, 74, 46)) prefs.haptics = !prefs.haptics;
@@ -161,7 +166,7 @@ public sealed partial class DumnaGame
             {
                 if (ui.Action(IconArt.Id.Double, "WATCH AD FOR 1 EXTRA LIFE", 32, y + 206, 326, 54))
                 {
-                    game.ads.Begin(true, extraLife: true);
+                    game.ads.Begin(true, nativeOnly: true);
                     return;
                 }
             }
@@ -222,7 +227,7 @@ public sealed partial class DumnaGame
         {
             var ads = game.ads;
             Panel(-400, -300, 1190, H + 600, dark);
-            if (ads.native) { Text(game.release ? "REWARDED AD" : "TEST AD", 0, H / 2 - 20, 390, 40, 16, honey); return; }
+            if (ads.native) { Text(game.release ? (ads.bonus ? "REWARDED AD" : "AD") : "TEST AD", 0, H / 2 - 20, 390, 40, 16, honey); return; }
             float y = H * .5f - 155;
             Text("DUMNA    /    DEMO AD", 20, y, 350, 29, 13, mint);
             Text("FIREFLY GROVE", 15, y + 42, 360, 51, 36, Color.white);
