@@ -35,7 +35,7 @@ jobs:
   android:
     name: Unity compile + Android APK
     needs: checks
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     timeout-minutes: 90
@@ -54,8 +54,8 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: Library
-          key: Library-Android-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
-          restore-keys: Library-Android-
+          key: Library-Android-ubuntu24-${{ hashFiles('Packages/manifest.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: Library-Android-ubuntu24-
 
       - name: Check license secrets
         env:
