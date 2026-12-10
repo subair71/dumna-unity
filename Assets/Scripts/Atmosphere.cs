@@ -32,6 +32,12 @@ sealed class Atmosphere
     readonly AudioClip dirt, hard, splash, rustle, crash;
     readonly Bloom bloom;
     readonly ColorAdjustments grade;
+    readonly DepthOfField focus;
+    // Per-jungle colour grade in Trail.Areas order: filter tint, saturation and contrast.
+    static readonly Color[] Tint = { new Color(1, .97f, .92f), new Color(1, .99f, .86f), new Color(.9f, 1, .97f), new Color(.93f, .9f, 1) };
+    static readonly float[] Saturation = { 8, 12, 2, 10 }, Contrast = { 7, 9, 12, 11 };
+    Color tint = Color.white;
+    float saturation = 7, contrast = 6, depth;
     readonly Camera eye;
     readonly UniversalAdditionalCameraData data;
     readonly System.Random rng=new System.Random(71);
@@ -78,6 +84,14 @@ sealed class Atmosphere
         grade.postExposure.Override(.27f);
         grade.contrast.Override(6);
         grade.saturation.Override(7);
+        grade.colorFilter.Override(Color.white);
+        // Soft background blur on the home screen so the tiger reads as the hero; off during runs.
+        focus=profile.Add<DepthOfField>();
+        focus.mode.Override(DepthOfFieldMode.Off);
+        focus.gaussianStart.Override(5.5f);
+        focus.gaussianEnd.Override(22);
+        focus.gaussianMaxRadius.Override(1);
+        focus.highQualitySampling.Override(false);
         wind=eye.gameObject.AddComponent<AudioSource>();
         ground=eye.gameObject.AddComponent<AudioSource>();
         effects=eye.gameObject.AddComponent<AudioSource>();
@@ -95,9 +109,17 @@ sealed class Atmosphere
         rustle=Noise("Brush",.32f,.47f,2.4f);
         crash=Noise("Impact",.54f,.14f,3);
     }
-    public void Draw(Trail run,bool inRun,bool ultra,bool sound,float wet,bool justHit,bool picked,bool steady)
+    public void Draw(Trail run,bool inRun,bool ultra,bool sound,float wet,bool justHit,bool picked,bool steady,bool home=false)
     {
         data.renderPostProcessing=ultra;
+        // Ease toward each jungle's grade so zone changes feel like the light changing, not a cut.
+        float k=1-Exp(-1.6f*Min(Time.unscaledDeltaTime,.1f));
+        int zone=Clamp(run.zone,0,Tint.Length-1);
+        tint=Color.Lerp(tint,Tint[zone],k);saturation=Lerp(saturation,Saturation[zone],k);contrast=Lerp(contrast,Contrast[zone],k);
+        grade.colorFilter.value=tint;grade.saturation.value=saturation;grade.contrast.value=contrast;
+        depth=Lerp(depth,home?1:0,1-Exp(-6*Min(Time.unscaledDeltaTime,.1f)));
+        focus.mode.value=depth>.02f?DepthOfFieldMode.Gaussian:DepthOfFieldMode.Off;
+        focus.gaussianStart.value=Lerp(40,5.5f,depth);
         blur.intensity.value=steady||!inRun?0:InverseLerp(10,24,run.Speed)*.22f;
         float d=run.distance, ford=Floor(d/800)*800+112;
         stream.transform.position=Forest.Point(ford,7);

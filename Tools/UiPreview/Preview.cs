@@ -6,8 +6,8 @@ static class Preview{
   static void Set(string n,object v){var f=typeof(DumnaGame).GetField(n,F);f.SetValue(g,v is int i&&f.FieldType.IsEnum?Enum.ToObject(f.FieldType,i):v);}
   static void Call(string n)=>typeof(DumnaGame).GetMethod(n,F).Invoke(g,null);
   static void Shot(string name,int mode,float age,Action before=null){
-    Time.unscaledTime+=10; Set("mode",mode); before?.Invoke(); if(mode!=1){Call("Update");Call("Update");} Call("OnGUI");
-    Time.unscaledTime+=age; Record.Calls.Clear(); Call("OnGUI");
+    Time.unscaledTime+=10; Set("mode",mode); before?.Invoke(); if(mode!=1){Call("Update");Call("Update");} Call("DrawScreens");
+    Time.unscaledTime+=age; Record.Calls.Clear(); Call("DrawScreens");
     Directory.CreateDirectory("out");
     File.WriteAllText($"out/{name}.json",JsonSerializer.Serialize(Record.Calls));
   }
@@ -19,7 +19,7 @@ static class Preview{
     Shot("home-locked",0,2,()=>Set("selected",2));
     Set("selected",0); Call("ResetTrail");
     Shot("run",1,.12f,()=>{var t=(Trail)Get("trail"); t.distance=251; t.paws=40; t.shield=5; t.magnet=3; t.shieldLevel=1; t.markers.Clear(); t.markers.Add(new Marker(Token.Log,0,t.distance+6)); t.x=0;
-      Call("OnGUI"); t.paws=47; });
+      Call("DrawScreens"); t.paws=47; });
     Shot("run-fire",1,.12f,()=>{var t=(Trail)Get("trail"); t.distance=300; t.paws=52; t.stumble=6; t.stumbles=1; t.chase=3; t.multiplier=4; t.markers.Clear();});
     Shot("run-bend",1,.12f,()=>{var t=(Trail)Get("trail"); t.distance=300; t.stumble=0; t.chase=16; t.markers.Clear(); while(!t.TurnPending){t.markers.Clear(); t.Tick(.02f);} });
     Shot("pause",2,2);

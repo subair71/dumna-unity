@@ -13,8 +13,8 @@ namespace UnityEngine
     public class Coroutine { }
     public class GameObject : Object { public GameObject(string n) { } public Transform transform = new Transform(); public bool activeSelf; public void SetActive(bool v) { } public T AddComponent<T>() where T : Component, new() => new T(); }
     public class Transform : Component { public Vector3 position, localPosition, localScale; public Quaternion rotation, localRotation; public void SetPositionAndRotation(Vector3 p, Quaternion q) { } public void LookAt(Vector3 p) { } public void Rotate(float x, float y, float z) { } public void SetParent(Transform t, bool w) { } }
-    public class Camera : Behaviour { public RenderTexture targetTexture; public float nearClipPlane, farClipPlane, fieldOfView, aspect = .46f; public CameraClearFlags clearFlags; public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(Screen.width * .5f, Screen.height * .38f, 5); }
-    public enum CameraClearFlags { Skybox }
+    public class Camera : Behaviour { public RenderTexture targetTexture; public float nearClipPlane, farClipPlane, fieldOfView, aspect = .46f, depth; public int cullingMask; public Color backgroundColor; public bool allowHDR, allowMSAA; public CameraClearFlags clearFlags; public Vector3 WorldToScreenPoint(Vector3 p) => new Vector3(Screen.width * .5f, Screen.height * .38f, 5); }
+    public enum CameraClearFlags { Skybox , SolidColor }
     public class AudioClip : Object { public static AudioClip Create(string n, int len, int ch, int f, bool s) => new AudioClip(); public bool SetData(float[] d, int o) => true; }
     public class AudioSource : Behaviour { public float spatialBlend, volume; public bool ignoreListenerPause, playOnAwake, loop; public AudioClip clip; public void PlayOneShot(AudioClip c, float v) { } public void Play() { } }
     public enum LightType { Spot, Directional, Point }
@@ -77,7 +77,8 @@ namespace UnityEngine
     public struct Rect
     {
         public float x, y, width, height; public Rect(float x, float y, float w, float h) { this.x = x; this.y = y; width = w; height = h; }
-        public float yMax => y + height; public bool Contains(Vector2 p) => p.x >= x && p.x < x + width && p.y >= y && p.y < y + height;
+        public float yMax => y + height; public float xMax => x + width; public bool Contains(Vector2 p) => p.x >= x && p.x < x + width && p.y >= y && p.y < y + height;
+        public Vector2 center => new Vector2(x + width / 2, y + height / 2); public Vector2 position => new Vector2(x, y);
     }
     // Translation + uniform scale + one rotation about a local pivot: enough for the game's GUI use.
     public struct Matrix4x4
@@ -189,6 +190,6 @@ namespace Dumna
     public sealed partial class Forest { public static Vector3 Point(float z, float x) => default; public static Quaternion Heading(float z) => default; public void Update(float d, bool dense = true) { } }
     public sealed class Pickups { public void Draw(Trail r) { } }
     public sealed class Monsoon { public float Wet { get; private set; } public void Restore() { } public void Draw(float d, float t, Camera c, bool u, bool w) { } }
-    public sealed class Atmosphere { public Atmosphere(Camera c) { } public void Call() { } public void Hit() { } public void Draw(Trail r, bool a, bool b, bool c, float w, bool d, bool e, bool f) { } }
+    public sealed class Atmosphere { public Atmosphere(Camera c) { } public void Call() { } public void Hit() { } public void Draw(Trail r, bool a, bool b, bool c, float w, bool d, bool e, bool f, bool home = false) { } }
     public sealed class Wildlife { public void Reset() { } public void Draw(Trail r, Bengal c, float t, bool a, bool d) { } }
 }

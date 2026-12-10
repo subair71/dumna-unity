@@ -34,6 +34,8 @@ public sealed partial class DumnaGame
         {
             float now = Time.unscaledTime;
             Track(now);
+            Speed(H, now);
+            Impact(H, now);
             Fire(H, now);
             Header(now);
             Flights(now);
@@ -61,6 +63,18 @@ public sealed partial class DumnaGame
             ui.Text(Trail.Areas[trail.zone], 27, 49, 147, 21, 13, mint, TextAnchor.MiddleLeft);
             float beat = prefs.steady ? 0 : 1 - SmoothStep(0, 1, (now - popAt) / .25f);
             float coin = 25 + 6 * beat;
+            float since = now - popAt;
+            if (since < .4f && !prefs.steady)
+            {
+                // Sparkle where the coin lands: a fading glow and a ring of sparks.
+                float k = since / .4f;
+                ui.Glow(Counter.x, Counter.y, 20 + 22 * k, new Color(1, .8f, .3f, .55f * (1 - k)));
+                for (int i = 0; i < 6; i++)
+                {
+                    float a = i * 1.047f + popAt * 3, r = 14 + 22 * k;
+                    ui.Panel(Counter.x + Cos(a) * r - 2, Counter.y + Sin(a) * r - 2, 4, 4, new Color(1, .93f, .6f, 1 - k), 2);
+                }
+            }
             ui.Coin(Counter.x - coin / 2, Counter.y - coin / 2, coin);
             ui.Text(paws.text, 225, 14, 83, 38, (int)(24 + 2 * beat), honey, TextAnchor.MiddleLeft, true);
             if (score.Stale(trail.Score) || lastMultiplier != trail.multiplier)
@@ -72,11 +86,11 @@ public sealed partial class DumnaGame
             ui.Bar(27, 74, 277, 4, Repeat(trail.distance / 200, 1), accent);
             if (ui.IconBtn(IconArt.Id.Pause, 328, 15, 48, Color.white)) { game.mode = Mode.Pause; game.pad.Clear(); }
         }
-        // Notices pickups and milestones; runs once per frame even though OnGUI repeats.
+        // Notices pickups and milestones.
         void Track(float now)
         {
             int gained = trail.paws - lastPaws;
-            if (gained > 0 && Event.current.type == EventType.Repaint)
+            if (gained > 0)
             {
                 lastPaws = trail.paws;
                 popAt = now;
@@ -155,6 +169,36 @@ public sealed partial class DumnaGame
             else if (game.streak > 0) ui.Shadowed("STREAK  +5", 70, 172, 250, 44, 28, honey);
             else if (Repeat(trail.distance, 200) < 19) ui.Shadowed(Trail.Areas[trail.zone], 70, 172, 250, 44, 26, Color.white);
         }
+        // Streaks rushing past the edges of the screen at the faster paces.
+        void Speed(float H, float now)
+        {
+            float pace = InverseLerp(13, 24, trail.RunSpeed);
+            if (pace <= 0 || prefs.steady || game.resume > 0) return;
+            Vector2 focus = new Vector2(195, H * .4f);
+            for (int i = 0; i < 18; i++)
+            {
+                float seed = i * 2.399f, angle = seed % 6.283f;
+                float life = Repeat(now * (1.6f + .9f * pace) + Repeat(seed * 1.7f, 1), 1);
+                float r = 180 + 260 * life, length = 30 + 70 * life * pace;
+                float x = focus.x + Cos(angle) * r, y = focus.y + Sin(angle) * r * 1.25f;
+                // Keep the centre of the screen clear for the trail and the tiger.
+                if (Abs(Sin(angle)) > .82f && y < H * .55f) continue;
+                ui.Rotate(angle * Rad2Deg, new Vector2(x, y));
+                ui.Panel(x - length / 2, y - 1, length, 2, new Color(1, 1, 1, .2f * pace * Sin(life * PI)), 1);
+            }
+            ui.Unrotate();
+        }
+        // A red pulse around the edges on a stumble.
+        void Impact(float H, float now)
+        {
+            float k = (now - stumbleAt) / .45f;
+            if (k < 0 || k > 1) return;
+            float a = (1 - k) * (1 - k);
+            ui.Rise(-40, H - 260, 470, 280, new Color(Ui.Ruby.r, Ui.Ruby.g, Ui.Ruby.b, .55f * a));
+            ui.Rotate(180, new Vector2(195, 110));
+            ui.Rise(-40, -60, 470, 340, new Color(Ui.Ruby.r, Ui.Ruby.g, Ui.Ruby.b, .4f * a));
+            ui.Unrotate();
+        }
         // Fire along the bottom edge: haze, flickering flames and rising embers, scaled by how close it is.
         void Fire(float H, float now)
         {
@@ -208,10 +252,9 @@ public sealed partial class DumnaGame
                 else
                 {
                     var arrow = m.type == Token.Log ? 0f : 180f;
-                    var mtx = GUI.matrix;
-                    GUIUtility.RotateAroundPivot(arrow, new Vector2(195, y + 22 + (m.type == Token.Log ? -bob : bob)));
+                    ui.Rotate(arrow, new Vector2(195, y + 22 + (m.type == Token.Log ? -bob : bob)));
                     ui.Icon(IconArt.Id.Arrow, 173, y + (m.type == Token.Log ? -bob : bob), 44, c);
-                    GUI.matrix = mtx;
+                    ui.Unrotate();
                 }
                 string label = m.type == Token.Log ? (now ? "SWIPE UP" : "JUMP SOON") :
                                m.type == Token.Arch ? (now ? "SWIPE DOWN" : "DUCK SOON") : "CHANGE LANE";

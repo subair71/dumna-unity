@@ -8,7 +8,7 @@ namespace Dumna
 sealed class Frost
 {
     RenderTexture scene, result;
-    Camera eye;
+    Camera eye, screen;
     int frames;
     public bool On { get; private set; }
     // The camera needs one rendered frame before there is anything to blur.
@@ -33,6 +33,7 @@ sealed class Frost
             eye.targetTexture = null;
             Release();
         }
+        ScreenCamera(want);
     }
     // Call once per frame, before drawing; blurs what the camera rendered last frame.
     public void Blur()
@@ -52,6 +53,21 @@ sealed class Frost
         RenderTexture.ReleaseTemporary(b);
         RenderTexture.ReleaseTemporary(c);
     }
+    // While the chase camera renders off screen, an empty camera keeps a target on the display
+    // so the render pipeline still composites the UI Toolkit overlay every frame.
+    void ScreenCamera(bool on)
+    {
+        if (on && !screen)
+        {
+            screen = new GameObject("Menu screen").AddComponent<Camera>();
+            screen.cullingMask = 0;
+            screen.clearFlags = CameraClearFlags.SolidColor;
+            screen.backgroundColor = Color.black;
+            screen.depth = 10;
+            screen.allowHDR = screen.allowMSAA = false;
+        }
+        if (screen) screen.enabled = on;
+    }
     void Release()
     {
         if (scene) { scene.Release(); Object.Destroy(scene); }
@@ -63,6 +79,7 @@ sealed class Frost
         if (On && eye) eye.targetTexture = null;
         On = false;
         Release();
+        if (screen) Object.Destroy(screen.gameObject);
     }
 }
 }

@@ -35,7 +35,7 @@ public sealed partial class DumnaGame
             }
             Text("After 100 m, enter a friend's code once.", 21, y + 339, 348, 25, 14, mint);
             Text("Both players receive 50 coins on refresh.", 21, y + 362, 348, 24, 14, mint);
-            game.inputCode = GUI.TextField(new Rect(28, y + 398, 193, 42), game.inputCode, 10).Trim().ToUpperInvariant();
+            game.inputCode = ui.Field("invite", game.inputCode, 28, y + 398, 193, 42, 10).Trim().ToUpperInvariant();
             if (Btn("REDEEM", 227, y + 398, 134, 42)) game.RefreshSocial(true);
             Text(game.notice, 20, y + 446, 350, 33, 13, honey);
             Text("Ranking shares a player ID and best distance.", 19, y + 477, 352, 26, 12, mint);
@@ -48,6 +48,7 @@ public sealed partial class DumnaGame
         const float Duration = 3.2f;
         Texture2D wheel;
         float spinStart = -10, fromAngle, endAngle;
+        bool wasSpinning;
         public SpinView(DumnaGame g) : base(g) { }
         bool Spinning => Time.unscaledTime - spinStart < Duration;
         void Paint()
@@ -78,10 +79,10 @@ public sealed partial class DumnaGame
             Vector2 center = new Vector2(195, y + 237);
             float t = Clamp01((Time.unscaledTime - spinStart) / Duration);
             float angle = Lerp(fromAngle, endAngle, 1 - Pow(1 - t, 4));
-            var m = GUI.matrix;
-            GUIUtility.RotateAroundPivot(angle, center);
-            GUI.DrawTexture(new Rect(58, y + 100, 274, 274), wheel);
-            GUI.matrix = m;
+            ui.Shadow(58, y + 106, 274, 274, 137, 16, new Color(0, 0, 0, .45f));
+            ui.Rotate(angle, center);
+            ui.Image(wheel, 58, y + 100, 274, 274, Color.white);
+            ui.Unrotate();
             for (int i = 0; i < 8; i++)
             {
                 float a = (i * 45 + angle) * Deg2Rad;
@@ -89,6 +90,8 @@ public sealed partial class DumnaGame
             }
             for (int j = 0; j < 12; j++) Panel(181 + j, center.y - 147 + j * 2, 28 - 2 * j, 3, honey);
             bool ready = book.spinDay < Journal.Today, spinning = Spinning;
+            if (wasSpinning && !spinning) ui.Chime(.5f);
+            wasSpinning = spinning;
             Text(spinning ? "GOOD LUCK" : ready ? purse + " COINS" : "YOU WON " + Journal.Prizes[book.spinSlot] + " COINS", 24, y + 377, 342, 34, 18, honey);
             if (Btn(spinning ? "SPINNING" : ready ? "SPIN FREE" : "COME BACK TOMORROW", 35, y + 417, 320, 47, ready) && ready && !spinning)
             {

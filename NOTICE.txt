@@ -19,3 +19,5 @@ Unity packages are resolved using the Unity Package Manager and remain subject t
 
 Lilita One font (Assets/Resources/UI/LilitaOne.ttf) by Juan Montoreano, SIL Open Font License 1.1.
 See Assets/Resources/UI/LilitaOne-OFL.txt.
+Nunito ExtraBold font (Assets/Resources/UI/Nunito.ttf) by The Nunito Project Authors, SIL Open Font License 1.1.
+See Assets/Resources/UI/Nunito-OFL.txt.
