@@ -70,9 +70,6 @@ public sealed partial class DumnaGame
             float bump = prefs.steady ? 0 : Max(0, 1 - (Time.unscaledTime - walletAt) / .35f);
             if (bump > 0) ui.Glow(84, 36, 26 + 10 * bump, new Color(1, .8f, .3f, .5f * bump));
             ui.Coins(purse, 72, 18 - 2 * bump, 36, 18 + 3 * bump, Color.white);
-            ui.Glass(204, 18, 84, 36, 18);
-            ui.Gem(224, 36, 22);
-            ui.Text(book.gems.ToString(), 240, 18, 44, 36, 18, Color.white, TextAnchor.MiddleLeft, true);
             if (ui.IconBtn(IconArt.Id.Gear, 326, 12, 48, Color.white)) game.OpenSettings();
         }
         void Logo()

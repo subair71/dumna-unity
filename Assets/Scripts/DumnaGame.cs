@@ -283,8 +283,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         else if (trail.dead)
         {
             if (prefs.sound) ambience.Hit();
-            // After the one coin or ad continue, gems can still buy more (cost doubles each time).
-            if (!trail.revived || book.gems >= Journal.GemCost(trail)) { mode = Mode.Rescue; pad.Clear(); }
+            if (!trail.revived) { mode = Mode.Rescue; pad.Clear(); }
             else Finish();
         }
         return true;

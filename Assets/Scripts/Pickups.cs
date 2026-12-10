@@ -4,9 +4,9 @@ namespace Dumna
 {
 public sealed class Pickups
 {
-    // Slots 0-6 follow Token; 7 and 8 hold red and blue coins, 9 gems. Gaps are part of the forest.
-    readonly List<Transform>[] pool = new List<Transform>[10];
-    readonly int[] counts = new int[10];
+    // Slots 0-6 follow Token; 7 and 8 hold red and blue coins. Gaps are part of the forest.
+    readonly List<Transform>[] pool = new List<Transform>[9];
+    readonly int[] counts = new int[9];
     public Pickups()
     {
         for (int i = 0; i < pool.Length; i++)
@@ -46,13 +46,6 @@ public sealed class Pickups
         }
         else
         {
-            if(k==Token.Gem)
-            {
-                // A double cone: an octahedron-like gem.
-                Shape(t,PrimitiveType.Cube,"Gem",0,0,0,.36f,.36f,.36f,45,45);
-                Shape(t,PrimitiveType.Cube,"Light",0,0,0,.18f,.18f,.4f,45,45);
-                return t;
-            }
             if(k==Token.Magnet)
             {
                 for(int i=-1;i<=1;i+=2){
@@ -77,7 +70,7 @@ public sealed class Pickups
         foreach (var m in run.markers)
         {
             if(m.type==Token.Gap)continue;
-            int k=m.type==Token.Paw&&m.value>1?5+m.value:m.type==Token.Gem?9:(int)m.type;
+            int k=m.type==Token.Paw&&m.value>1?5+m.value:(int)m.type;
             if (m.at - run.distance > 66 || m.at < run.distance - 4 || (m.used && !m.IsHazard))
                 continue;
             int j = counts[k]++;

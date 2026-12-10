@@ -16,9 +16,7 @@ public enum Token
     Edge,
     Fire,
     // A break in the cliff path across all lanes: jump it or fall.
-    Gap,
-    // Rare premium pickup, spent on Save Me.
-    Gem
+    Gap
 }
 public sealed class Marker
 {
@@ -106,11 +104,10 @@ public sealed class Trail
         shieldLevel=levels[0];magnetLevel=levels[1];doubleLevel=levels[2];
         perk=coat;multiplier=Math.Max(1,bonusMultiplier);
     }
-    // A second or later revive is only possible with gems (extra = true).
-    public bool Revive(bool extra = false)
+    public bool Revive()
     {
-        if(!dead||banked||(revived&&!extra))return false;
-        revived=true;revives++;dead=false;air=crouch=impact=velocity=queuedLeap=0;
+        if(!dead||revived||banked)return false;
+        revived=true;dead=false;air=crouch=impact=velocity=queuedLeap=0;
         quickDuck=false;descent=1;boost=0;
         x=target;
         // Fallen into a gap: start again on the far edge.
@@ -167,12 +164,12 @@ public sealed class Trail
             lastHazard = Math.Max(lastHazard, z + GapLength);
             return;
         }
-        // Zip line: a centre line of coins with one gem halfway.
+        // Zip line: a centre line of coins, red ones halfway.
         for (float c = z + 6; c < z + ZipLength - 4; c += 5)
-            markers.Add(new Marker(Math.Abs(c - (z + ZipLength / 2)) < 1.3f ? Token.Gem : Token.Paw, 0, c));
+            markers.Add(new Marker(Token.Paw, 0, c, 0, Math.Abs(c - (z + ZipLength / 2)) < 6 ? 2 : 1));
     }
     float fixedAt;
-    public int gems, revives, gemRevives, forks;
+    public int forks;
 
     // ---- Power meter and Boost (Temple Run 2): coins fill the meter; a double tap spends it on a
     // few seconds of fast, untouchable running that steers, jumps and ducks by itself.
@@ -422,7 +419,6 @@ public sealed class Trail
                 {
                     if (tier >= 1 && coinSeq % 7 == 6) value = 2;
                     if (tier >= 2 && coinSeq % 13 == 12) value = 3;
-                    if (tier >= 1 && coinSeq % 61 == 60) { type = Token.Gem; value = 1; }
                     coinSeq++;
                 }
                 markers.Add(new Marker(type, e.lane, z, e.shift, value));
@@ -542,9 +538,6 @@ public sealed class Trail
                 peak=Math.Max(peak,chain);
                 paws += m.value * (bonus > 0 ? 2 : 1) + (chain%10==0?(perk==2?10:5):0);
                 if (boost <= 0) power = Math.Min(1, power + m.value / (float)PowerCoins);
-                break;
-            case Token.Gem:
-                gems++;
                 break;
             case Token.Shield:
                 powerCount++; shield = 8+2*shieldLevel+(perk==1?4:0);

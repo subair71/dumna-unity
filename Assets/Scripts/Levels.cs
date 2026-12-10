@@ -9,8 +9,6 @@ public sealed partial class Journal
     public int levelOpen = 1, levelPick = 1;
     // Head Starts (Temple Run 2): bought in the Den, used with a double tap in a run's first 40 m.
     public int headStarts;
-    // Premium currency: found on the trail, +1 per new level star, +2 per mission set.
-    public int gems;
     public const int HeadStartPrice = 50, HeadStartMax = 9;
     public bool BuyHeadStart()
     {
@@ -28,7 +26,7 @@ public sealed partial class Journal
         levelOpened = false;
         if (r.challenge != 1 || !r.won) return;
         int n = Math.Max(1, Math.Min(Trail.MaxLevel, r.level));
-        if (r.Stars > levelStars[n]) { gems += r.Stars - levelStars[n]; levelStars[n] = r.Stars; }
+        levelStars[n] = Math.Max(levelStars[n], r.Stars);
         if (n == levelOpen && n < Trail.MaxLevel)
         {
             levelOpen = n + 1;
@@ -44,7 +42,6 @@ public sealed partial class Journal
         levelOpen = Math.Max(1, Math.Min(Trail.MaxLevel, PlayerPrefs.GetInt("levelOpen", carried)));
         levelPick = Math.Max(1, Math.Min(levelOpen, PlayerPrefs.GetInt("levelPick", levelOpen)));
         headStarts = Math.Max(0, Math.Min(HeadStartMax, PlayerPrefs.GetInt("headStarts")));
-        gems = Math.Max(0, Math.Min(100000, PlayerPrefs.GetInt("gems")));
         for (int i = 1; i <= Trail.MaxLevel; i++)
             levelStars[i] = Math.Max(0, Math.Min(3, PlayerPrefs.GetInt("levelStars" + i)));
         if (!PlayerPrefs.HasKey("levelOpen") && carried == 3) levelStars[1] = levelStars[2] = 1;
@@ -54,7 +51,6 @@ public sealed partial class Journal
         PlayerPrefs.SetInt("levelOpen", levelOpen);
         PlayerPrefs.SetInt("levelPick", levelPick);
         PlayerPrefs.SetInt("headStarts", headStarts);
-        PlayerPrefs.SetInt("gems", gems);
         for (int i = 1; i <= Trail.MaxLevel; i++) PlayerPrefs.SetInt("levelStars" + i, levelStars[i]);
     }
 }

@@ -271,7 +271,7 @@ class Checks
         Require(fallen.dead && fallen.crash == Token.Gap, "no jump falls");
         Require(fallen.Revive() && !Trail.InGap(fallen.distance) && fallen.distance > Trail.Gaps[0] + Trail.GapLength, "continue lands past the gap");
         Require(!GapRun(true, false).dead && !GapRun(false, true).dead, "jump or shield clears the gap");
-        // Zip line: centred, no hazards, coins and a gem; mine cart section exists.
+        // Zip line: centred, no hazards, coins; mine cart section exists.
         var zip = new Trail(21); zip.Configure(1, new int[3]); zip.Steer(1);
         int zipHazards = 0; bool hung = false;
         while (zip.distance < Trail.ZipStart + Trail.ZipLength + 2 && !zip.dead)
@@ -282,14 +282,9 @@ class Checks
             zip.shield = 1; zip.protection = 1;
             zip.Tick(.02f);
         }
-        Require(hung && zipHazards == 0 && zip.gems >= 1, $"zip line: hung, {zipHazards} hazards, {zip.gems} gems");
+        Require(hung && zipHazards == 0 && zip.paws > 0, $"zip line: hung, {zipHazards} hazards, {zip.paws} coins");
         Require(Trail.CartAt(540) == 1 && Trail.CartAt(300) == 0 && Trail.CartAt(1340) == 1, "mine cart in Moss Caverns");
-        // Gems pay for extra continues.
-        var saves = Hit(Token.Rock); saves.Tick(.1f);
-        Require(saves.dead && saves.Revive() && !saves.Revive(), "first continue");
-        saves.dead = true;
-        Require(!saves.Revive() && saves.Revive(true) && saves.revives == 2, "gem continue after the first");
-        Console.WriteLine($"Set pieces: forks mirror the course (step error {worst:0.000}), gaps, shield spring, zip line with gem, cart, gem continues.");
+        Console.WriteLine($"Set pieces: forks mirror the course (step error {worst:0.000}), gaps, shield spring, zip line with coins, cart.");
         Console.WriteLine($"Levels: {levelRuns} bot runs cleared; coin star asks {coinShare:P0} of placed coins; hazards per 100 m L1 {hazardsEarly / 12:0.0}, L10 {hazardsLate / 12:0.0}.");
         Console.WriteLine(
             "Gameplay PASS: pickups, shield, lane limits, stumble and fire, bends, tilt, leap, slide, 150000 simulation steps.");

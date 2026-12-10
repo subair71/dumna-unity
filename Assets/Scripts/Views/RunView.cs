@@ -87,12 +87,6 @@ public sealed partial class DumnaGame
             ui.Text(score.text, 192, 49, 115, 21, 14, Color.white, TextAnchor.MiddleLeft);
             ui.Bar(27, 74, 277, 4, Repeat(trail.distance / 200, 1), accent);
             if (ui.IconBtn(IconArt.Id.Pause, 328, 15, 48, Color.white)) { game.mode = Mode.Pause; game.pad.Clear(); }
-            if (trail.gems > 0)
-            {
-                ui.Glass(326, 66, 52, 26, 13);
-                ui.Gem(340, 79, 16);
-                ui.Text(trail.gems.ToString(), 350, 66, 26, 26, 14, Ui.GemColor, TextAnchor.MiddleLeft, true);
-            }
         }
         // Notices pickups and milestones.
         void Track(float now)
@@ -198,7 +192,7 @@ public sealed partial class DumnaGame
                 ui.alpha = before;
             }
             else if (game.streak > 0) ui.Shadowed("STREAK  +5", 70, 172, 250, 44, 28, honey);
-            else if (trail.Hang > 0 && Trail.ZipAt(trail.distance - 12) <= 0) ui.Shadowed("ZIP LINE!", 70, 172, 250, 44, 30, Ui.GemColor);
+            else if (trail.Hang > 0 && Trail.ZipAt(trail.distance - 12) <= 0) ui.Shadowed("ZIP LINE!", 70, 172, 250, 44, 30, mint);
             else if (trail.Cart > 0 && Trail.CartAt(trail.distance - 14) <= 0) ui.Shadowed("MINE CART!", 70, 172, 250, 44, 30, honey);
             else if (Repeat(trail.distance, 200) < 19) ui.Shadowed(Trail.Areas[trail.zone], 70, 172, 250, 44, 26, Color.white);
         }

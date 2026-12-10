@@ -210,15 +210,6 @@ sealed class Ui
         icons[(int)id] = t;
         return t;
     }
-    // Gems: a turned square with a bright facet, drawn from panels so no new icon art is needed.
-    public static readonly Color GemColor = new Color(.25f, .92f, 1f);
-    public void Gem(float cx, float cy, float size)
-    {
-        Rotate(45, new Vector2(cx, cy));
-        Panel(cx - size * .36f, cy - size * .36f, size * .72f, size * .72f, GemColor, size * .08f);
-        Panel(cx - size * .3f, cy - size * .3f, size * .3f, size * .3f, new Color(1, 1, 1, .55f), size * .05f);
-        Unrotate();
-    }
     public void Icon(IconArt.Id id, float x, float y, float size, Color c) => Image(Icon(id), x, y, size, size, c);
     // Horizontally mirrored icon, e.g. a left-turn arrow from the right-turn one.
     public void Mirrored(IconArt.Id id, float x, float y, float size, Color c) => Image(Icon(id), x, y, size, size, c, 0, true);

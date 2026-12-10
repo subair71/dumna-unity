@@ -76,7 +76,6 @@ public sealed partial class Journal
             missionSet++;
             Array.Clear(missionProgress, 0, 3);
             setCompleted = true;
-            gems += 2;
         }
     }
     void LoadMissions()

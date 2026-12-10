@@ -37,12 +37,10 @@ static class Preview{
     Shot("run-power",1,.12f,()=>{var t=(Trail)Get("trail"); t.won=false; t.dead=false; t.distance=420; t.paws=60; t.power=1; t.markers.Clear();});
     Shot("run-boost",1,.12f,()=>{var t=(Trail)Get("trail"); t.won=false; t.distance=460; t.boost=3; t.boostSpan=5; t.markers.Clear();});
     Shot("run-headstart",1,.12f,()=>{Call("ResetTrail"); var t=(Trail)Get("trail"); t.markers.Clear();});
-    // Forks, gaps, gems.
-    ((Settings)Get("prefs")).challenge=0; book.gems=7; Call("ResetTrail");
-    Shot("home-gems",0,2);
-    Shot("run-fork",1,.12f,()=>{Call("ResetTrail"); var t=(Trail)Get("trail"); while(!(t.TurnPending&&t.bendFork)){t.markers.Clear(); t.Tick(.02f);} t.gems=2; t.markers.Clear();});
+    // Forks and gaps.
+    ((Settings)Get("prefs")).challenge=0; Call("ResetTrail");
+    Shot("run-fork",1,.12f,()=>{Call("ResetTrail"); var t=(Trail)Get("trail"); while(!(t.TurnPending&&t.bendFork)){t.markers.Clear(); t.Tick(.02f);} t.markers.Clear();});
     Shot("run-gap",1,.12f,()=>{Call("ResetTrail"); var t=(Trail)Get("trail"); while(t.distance<Trail.Gaps[0]-14){t.markers.RemoveAll(m=>m.type!=Token.Gap); if(t.TurnPending)t.Turn(t.bendDir); t.Tick(.02f);} t.markers.RemoveAll(m=>m.type!=Token.Gap);});
-    Shot("rescue-gems",6,.5f,()=>{var t=(Trail)Get("trail"); t.dead=true; t.crash=Token.Gap; t.revived=true; t.gemRevives=1;});
     Shot("den-skills",5,2,()=>{var d=typeof(DumnaGame).GetField("den",F).GetValue(g); d.GetType().GetField("page").SetValue(d,2);});
     // LEVELS mode: picker on Home, level label in the HUD, stars on the result.
     var prefs=(Settings)Get("prefs"); prefs.challenge=1; book.levelOpen=4; book.levelPick=3; book.levelStars[1]=3; book.levelStars[2]=2; book.levelStars[3]=1;
