@@ -4,8 +4,9 @@ namespace Dumna
 {
 public sealed class Pickups
 {
-    readonly List<Transform>[] pool = new List<Transform>[7];
-    readonly int[] counts = new int[7];
+    // Slots 0-6 follow Token; 7 and 8 hold red and blue coins.
+    readonly List<Transform>[] pool = new List<Transform>[9];
+    readonly int[] counts = new int[9];
     public Pickups()
     {
         for (int i = 0; i < pool.Length; i++)
@@ -22,7 +23,7 @@ public sealed class Pickups
         g.transform.localRotation = Quaternion.Euler(pitch, 0, angle);
         g.GetComponent<Renderer>().sharedMaterial = Resources.Load<Material>("Art/" + mat);
     }
-    static Transform Make(Token k)
+    static Transform Make(Token k, int value = 1)
     {
         Transform t = new GameObject(k.ToString()).transform;
         if (k == Token.Log)
@@ -54,7 +55,7 @@ public sealed class Pickups
                 Shape(t,PrimitiveType.Cube,"Magnet",0,-.18f,0,.45f,.125f,.125f);
                 return t;
             }
-            string mat = k == Token.Paw ? "Gold" : k == Token.Shield ? "Jade" : "Violet";
+            string mat = k == Token.Paw ? (value == 3 ? "Sapphire" : value == 2 ? "Ruby" : "Gold") : k == Token.Shield ? "Jade" : "Violet";
             Shape(t, PrimitiveType.Cylinder, mat, 0, 0, 0, .55f, .048f, .55f, 0, 90);
             Shape(t, PrimitiveType.Sphere, "Ink", 0, -.056f, -.05f, .22f, .177f, .046f);
             for (int i = 0; i < 4; i++)
@@ -68,12 +69,12 @@ public sealed class Pickups
         System.Array.Clear(counts, 0, counts.Length);
         foreach (var m in run.markers)
         {
-            int k=(int)m.type;
+            int k=m.type==Token.Paw&&m.value>1?5+m.value:(int)m.type;
             if (m.at - run.distance > 66 || m.at < run.distance - 4 || (m.used && !m.IsHazard))
                 continue;
             int j = counts[k]++;
             if (pool[k].Count <= j)
-                pool[k].Add(pool[k].Count==0?Make(m.type):Object.Instantiate(pool[k][0]));
+                pool[k].Add(pool[k].Count==0?Make(m.type,m.value):Object.Instantiate(pool[k][0]));
             var t = pool[k][j];
             if(!t.gameObject.activeSelf)t.gameObject.SetActive(true);
             float z=m.Position(run.distance);
@@ -82,7 +83,7 @@ public sealed class Pickups
             if (!m.IsHazard)
             {
                 t.position += Vector3.up * (.86f + .08f * Mathf.Sin(m.at + run.distance));
-                if(m.type==Token.Paw && run.magnet>0){
+                if(m.type==Token.Paw && (run.magnet>0||run.Boosting)){
                     float pull=Mathf.SmoothStep(0,1,Mathf.InverseLerp(7,.55f,m.at-run.distance));
                     t.position=Vector3.Lerp(t.position,Forest.Point(run.distance+.5f,run.Reach*1.85f)+Vector3.up*(.78f+run.Rise),pull);
                 }

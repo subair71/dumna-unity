@@ -32,6 +32,12 @@ static class Preview{
     Shot("social",11,2);
     Shot("shop",8,2,()=>{Call("OpenCamp"); var c=typeof(DumnaGame).GetField("camp",F).GetValue(g); c.GetType().GetField("section").SetValue(c,2);});
     Shot("guide",7,2);
+    // Temple Run style power: meter ready, boosting, and the Head Start prompt.
+    book.headStarts=2;
+    Shot("run-power",1,.12f,()=>{var t=(Trail)Get("trail"); t.won=false; t.dead=false; t.distance=420; t.paws=60; t.power=1; t.markers.Clear();});
+    Shot("run-boost",1,.12f,()=>{var t=(Trail)Get("trail"); t.won=false; t.distance=460; t.boost=3; t.boostSpan=5; t.markers.Clear();});
+    Shot("run-headstart",1,.12f,()=>{Call("ResetTrail"); var t=(Trail)Get("trail"); t.markers.Clear();});
+    Shot("den-skills",5,2,()=>{var d=typeof(DumnaGame).GetField("den",F).GetValue(g); d.GetType().GetField("page").SetValue(d,2);});
     // LEVELS mode: picker on Home, level label in the HUD, stars on the result.
     var prefs=(Settings)Get("prefs"); prefs.challenge=1; book.levelOpen=4; book.levelPick=3; book.levelStars[1]=3; book.levelStars[2]=2; book.levelStars[3]=1;
     Call("ResetTrail");

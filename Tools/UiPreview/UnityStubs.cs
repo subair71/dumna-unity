@@ -110,7 +110,7 @@ namespace UnityEngine
     public static class PlayerPrefs { public static int GetInt(string k, int d = 0) => d; public static bool HasKey(string k) => false; public static void SetInt(string k, int v) { } public static string GetString(string k, string d = "") => d; public static void SetString(string k, string v) { } public static void Save() { } }
     public static class JsonUtility { public static string ToJson(object o) => ""; public static T FromJson<T>(string s) => default; }
     public static class Debug { public static void Log(object o) { } public static void LogWarning(object o) { } }
-    public enum KeyCode { A, D, S, Space, Escape, LeftArrow, RightArrow, UpArrow, DownArrow }
+    public enum KeyCode { B, A, D, S, Space, Escape, LeftArrow, RightArrow, UpArrow, DownArrow }
     public enum TouchPhase { Began, Moved, Stationary, Ended, Canceled }
     public struct Touch { public int fingerId; public Vector2 position; public TouchPhase phase; }
     public static class Input { public static Vector3 acceleration; public static bool GetKeyDown(KeyCode k) => false; public static bool GetMouseButton(int b) => false; public static bool GetMouseButtonDown(int b) => false; public static bool GetMouseButtonUp(int b) => false; public static Vector3 mousePosition; public static int touchCount; public static bool touchSupported; public static Touch GetTouch(int i) => default; }

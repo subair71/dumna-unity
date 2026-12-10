@@ -48,8 +48,10 @@ public sealed partial class DumnaGame
                 return;
             }
             Powers();
+            Meter(now);
             Banner(now);
-            if (!Bend(H)) Hint(H);
+            // Boost steers itself, so the steering cues stay hidden while it runs.
+            if (!trail.Boosting && !Bend(H)) Hint(H);
             Route(H);
         }
         void Header(float now)
@@ -143,6 +145,29 @@ public sealed partial class DumnaGame
             ui.Bar(x + 7, 137, 34, 6, left / total, c);
             return x + 54;
         }
+        // Temple Run 2 style power meter on the left edge: coins fill it, a double tap spends it on a Boost.
+        // During a boost it drains; at the start of a run it offers an owned Head Start instead.
+        void Meter(float now)
+        {
+            bool boosting = trail.Boosting, ready = trail.PowerReady;
+            float fill = boosting ? trail.boost / trail.boostSpan : trail.power;
+            var c = boosting ? Ui.Violet : ready ? honey : new Color(1, .62f, .2f);
+            float pulse = prefs.steady ? 0 : .5f + .5f * Sin(now * 7);
+            if (ready || boosting) ui.Glow(31, 236, 34 + 8 * pulse, new Color(c.r, c.g, c.b, .25f + .15f * pulse));
+            ui.Glass(14, 166, 34, 140, 14);
+            ui.Icon(IconArt.Id.Flame, 19, 170, 24, c);
+            ui.Panel(25, 198, 12, 100, new Color(0, 0, 0, .35f), 6);
+            float h = 100 * Clamp01(fill);
+            if (h > 1) ui.Panel(25, 298 - h, 12, h, c, 6);
+            if (boosting) ui.Shadowed("BOOST!", 12, 310, 130, 28, 20, Ui.Violet, TextAnchor.MiddleLeft);
+            else if (book.headStarts > 0 && trail.CanHeadStart)
+            {
+                ui.Glass(70, 236, 250, 54, 16);
+                ui.Text("DOUBLE TAP", 70, 238, 250, 24, 18, honey, TextAnchor.MiddleCenter, true);
+                ui.Text("Head Start  x" + book.headStarts, 70, 262, 250, 24, 13, Color.white);
+            }
+            else if (ready) ui.Shadowed("DOUBLE TAP", 12, 310, 150, 28, 16, honey, TextAnchor.MiddleLeft);
+        }
         void Banner(float now)
         {
             bool fresh = game.unlocked > game.tick;
@@ -172,7 +197,7 @@ public sealed partial class DumnaGame
         // Streaks rushing past the edges of the screen at the faster paces.
         void Speed(float H, float now)
         {
-            float pace = InverseLerp(13, 24, trail.RunSpeed);
+            float pace = trail.Boosting ? 1 : InverseLerp(13, 24, trail.RunSpeed);
             if (pace <= 0 || prefs.steady || game.resume > 0) return;
             Vector2 focus = new Vector2(195, H * .4f);
             for (int i = 0; i < 18; i++)

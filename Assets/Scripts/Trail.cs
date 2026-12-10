@@ -23,13 +23,16 @@ public sealed class Marker
     // Coins can sit between lanes; hazards always use shift 0.
     public readonly float shift;
     public readonly float at;
+    // Coin value, Temple Run style: gold 1, red 2, blue 3.
+    public readonly int value;
     public bool used;
     public float Position(float distance)=>at;
     public float Lane => lane + shift;
     public bool IsHazard => type==Token.Log||type==Token.Rock||type==Token.Arch;
     public int District => (int)(at/200)%4;
-    public Marker(Token t, int l, float z, float s = 0)
+    public Marker(Token t, int l, float z, float s = 0, int v = 1)
     {
+        value = v;
         type = t;
         lane = l;
         at = z;
@@ -41,7 +44,7 @@ public sealed class Trail
 {
     public readonly List<Marker> markers = new List<Marker>();
     public readonly Random rng;
-    int chunks;
+    int chunks, coinSeq;
     float next = 12, lastHazard = -100;
     public float distance, x, air, crouch, shield, bonus;
     public int target, paws;
@@ -103,7 +106,7 @@ public sealed class Trail
     {
         if(!dead||revived||banked)return false;
         revived=true;dead=false;air=crouch=impact=velocity=queuedLeap=0;
-        quickDuck=false;descent=1;
+        quickDuck=false;descent=1;boost=0;
         x=target;
         protection=3;
         stumble=0;
@@ -117,7 +120,59 @@ public sealed class Trail
     public int zone => ((int)distance / 200) % 4;
     public static readonly string[] Areas = { "SHOLA FALLS", "BAMBOO HOLLOW", "MOSS CAVERNS", "FIREFLY GROVE" };
     float start;
-    public float Speed=>RunSpeed*(1-.42f*Swim-.12f*Climb)*(slowed>0?.78f:1);
+    public float Speed=>RunSpeed*(1-.42f*Swim-.12f*Climb)*(slowed>0?.78f:1)*(boost>0?BoostSpeed:1);
+
+    // ---- Power meter and Boost (Temple Run 2): coins fill the meter; a double tap spends it on a
+    // few seconds of fast, untouchable running that steers, jumps and ducks by itself.
+    // Head Start is the same boost bought before the run and used in its first 40 m.
+    public const int PowerCoins = 60;
+    public const float BoostTime = 5, HeadStartTime = 9, BoostSpeed = 1.55f;
+    public float power, boost, boostSpan;
+    public int boosts;
+    public bool headStarted;
+    public bool Boosting => boost > 0;
+    public bool PowerReady => power >= 1 && boost <= 0 && !dead && !won;
+    public bool CanHeadStart => !headStarted && boost <= 0 && !dead && !won && distance - start < 40;
+    public bool Boost()
+    {
+        if (!PowerReady) return false;
+        power = 0; boost = boostSpan = BoostTime; boosts++;
+        return true;
+    }
+    public bool HeadStart()
+    {
+        if (!CanHeadStart) return false;
+        headStarted = true; boost = boostSpan = HeadStartTime;
+        return true;
+    }
+    // Picks the safest lane for the next hazard row and clears logs, branches and bends on its own.
+    void Autopilot()
+    {
+        if (TurnPending) Turn(bendDir);
+        float row = -1;
+        foreach (var m in markers)
+            if (!m.used && m.IsHazard && m.at > distance + .3f && (row < 0 || m.at < row)) row = m.at;
+        if (row < 0 || row - distance > Speed * 1.1f) return;
+        int c0 = 0, c1 = 0, c2 = 0;
+        foreach (var m in markers)
+            if (!m.used && m.at == row)
+            {
+                int c = m.type == Token.Rock ? 3 : 1;
+                if (m.lane < 0) c0 = Math.Max(c0, c); else if (m.lane == 0) c1 = Math.Max(c1, c); else c2 = Math.Max(c2, c);
+            }
+        int Cost(int l) => l < 0 ? c0 : l == 0 ? c1 : c2;
+        int best = target;
+        for (int l = -1; l <= 1; l++)
+            if (Cost(l) < Cost(best) || (Cost(l) == Cost(best) && Math.Abs(l - target) < Math.Abs(best - target))) best = l;
+        target = best;
+        float t = (row - distance) / Speed;
+        foreach (var m in markers)
+            if (!m.used && m.at == row && m.lane == target)
+            {
+                if (m.type == Token.Log && t < .3f && air <= 0) Jump();
+                if (m.type == Token.Arch && t < .25f && crouch <= 0) Slide();
+            }
+    }
 
     // ---- Bends: the path turns right at 40 m and left at 310 m of every 400 m block (see Forest.Line).
     // Swipe toward the bend inside the window for a coin bonus; missing it makes the tiger stumble.
@@ -155,7 +210,7 @@ public sealed class Trail
         start = distance = 200 * Math.Max(0,Math.Min(3,area));
         next = start + 12;
         lastHazard = -100;
-        chunks = 0;
+        chunks = 0; coinSeq = 0;
         markers.Clear();
         Schedule(start + 1);
         Fill();
@@ -289,7 +344,15 @@ public sealed class Trail
                 if (type == Token.Paw && slot && coin++ == 2) type = power;
                 bool hazard = type == Token.Log || type == Token.Arch || type == Token.Rock;
                 if (hazard && !Clear(z)) continue;
-                markers.Add(new Marker(type, e.lane, z, e.shift));
+                // Red (2) and blue (3) coins appear once the trail gets harder.
+                int value = 1;
+                if (type == Token.Paw)
+                {
+                    if (tier >= 1 && coinSeq % 7 == 6) value = 2;
+                    if (tier >= 2 && coinSeq % 13 == 12) value = 3;
+                    coinSeq++;
+                }
+                markers.Add(new Marker(type, e.lane, z, e.shift, value));
                 if (hazard) lastHazard = Math.Max(lastHazard, z);
             }
             chunks++;
@@ -299,7 +362,7 @@ public sealed class Trail
     // A log or branch hit: stumble, or get caught if the fire is still close behind.
     void Hit(Token type, bool lethal)
     {
-        if (protection > 0) return;
+        if (protection > 0 || boost > 0) return;
         if (shield > 0) { shield = 0; protection = .6f; return; }
         impact = 1;
         if (lethal || stumble > 0)
@@ -324,6 +387,14 @@ public sealed class Trail
         // The fire rushes in on a stumble and falls back over the stumble window, so its distance
         // always shows how dangerous a second stumble would be.
         float fall = 1 - stumble / StumbleWindow;
+        if (boost > 0)
+        {
+            Autopilot();
+            boost = Math.Max(0, boost - dt);
+            // A short grace period so the first hazard after a boost is never a surprise.
+            if (boost == 0) protection = Math.Max(protection, 1.2f);
+            stumble = 0;
+        }
         float want = stumble > 0 ? Near + (Far - Near) * fall * fall : Far;
         chase = want < chase ? Math.Max(want, chase - 14 * dt) : Math.Min(want, chase + 6 * dt);
         float advance = Speed * dt;
@@ -375,10 +446,10 @@ public sealed class Trail
                 continue;
             m.used = true;
             float gap = Math.Abs((m.IsHazard ? x : Reach) - m.Lane);
-            if (gap>(m.IsHazard?.475f:.57f) && !(m.type==Token.Paw&&magnet>0))
+            if (gap>(m.IsHazard?.475f:.57f) && !(m.type==Token.Paw&&(magnet>0||boost>0)))
             {
                 if(m.type==Token.Paw)chain=0;
-                if(m.IsHazard&&gap<.89f&&near<=0&&protection<=0){
+                if(m.IsHazard&&gap<.89f&&near<=0&&protection<=0&&boost<=0){
                     near=.7f;brushes++;paws+=3;
                 }
                 continue;
@@ -389,7 +460,8 @@ public sealed class Trail
                 collected++;
                 chain++;
                 peak=Math.Max(peak,chain);
-                paws += (bonus > 0 ? 2 : 1) + (chain%10==0?(perk==2?10:5):0);
+                paws += m.value * (bonus > 0 ? 2 : 1) + (chain%10==0?(perk==2?10:5):0);
+                if (boost <= 0) power = Math.Min(1, power + m.value / (float)PowerCoins);
                 break;
             case Token.Shield:
                 powerCount++; shield = 8+2*shieldLevel+(perk==1?4:0);
