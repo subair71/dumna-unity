@@ -127,6 +127,17 @@ public sealed class PhotoCard
         if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward;
         transform.SetPositionAndRotation(ground, Quaternion.LookRotation(dir) * Quaternion.Euler(0, 0, roll));
     }
+    // Light from the sun and sky, so filmed animals dim at dusk and under rain with the forest.
+    public static Color SceneLight()
+    {
+        var sun = RenderSettings.sun;
+        float i = sun ? sun.intensity : 1;
+        Color c = sun ? sun.color : Color.white;
+        float k = Mathf.Clamp01(i / 1.55f);
+        var lit = Color.Lerp(new Color(.34f, .38f, .5f), Color.Lerp(Color.white, c, .35f), .25f + .75f * k);
+        lit.a = 1;
+        return lit;
+    }
     public void Dispose() { Object.Destroy(material); Object.Destroy(mesh); }
 }
 }

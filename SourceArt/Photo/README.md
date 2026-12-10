@@ -1,19 +1,7 @@
 # Filmed animals
 
-The player tiger and the animals that cross the forest are flipbooks cut from AI-generated
-green-screen video. The chase camera sits behind the tiger and a little above, the same viewpoint
-the rear-view clips were filmed from, so a camera-facing card reads as a real animal.
-
-| Clip | Source | Used for |
-| --- | --- | --- |
-| TigerRun | a, frames 96-118 | seamless rear-view run cycle, one stride per `Trail.cycles` |
-| TigerLeap | b, 333-370 | jump, mapped to `JumpProgress` |
-| TigerDuck | b, 403-442 | slide under arches, mapped to the crouch timer |
-| TigerFall | b, 545-600 | crash, played on real time behind the rescue screen |
-| TigerIdle | a, 256-300 | home screen, front view, ping-pong |
-| WildTiger | a, 4-27 | a rare second tiger bounding through the trees |
-
-Swimming and the zip line switch back to the skinned Bengal model. Settings > "Real tiger / 3D tiger" toggles it.
+Animals that cross the forest beside the trail (Herds.cs) are flipbooks cut from AI-generated
+green-screen video. The player stays the skinned 3D Bengal. No animal clips are in the project yet.
 
 ## Rebuilding
 

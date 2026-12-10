@@ -140,9 +140,7 @@ public sealed partial class DumnaGame
             float y = H * .5f - 286;
             ui.Glass(20, y, 350, 572);
             Text("SETTINGS", 25, y + 9, 340, 54, 29, honey);
-            if (Btn("Graphics   " + Performance.Graphics[prefs.quality], 38, y + 72, 196, 48)) prefs.quality = (prefs.quality + 1) % 4;
-            // Filmed tiger or the modelled one; the filmed clips are the default.
-            if (Btn(prefs.photo ? "Real tiger" : "3D tiger", 240, y + 72, 112, 48)) prefs.photo = !prefs.photo;
+            if (Btn("Graphics      " + Performance.Graphics[prefs.quality], 38, y + 72, 314, 48)) prefs.quality = (prefs.quality + 1) % 4;
             if (Btn("Monsoon weather      " + (prefs.weather ? "ON" : "OFF"), 38, y + 127, 314, 48)) prefs.weather = !prefs.weather;
             if (Btn("Sound effects      " + (prefs.sound ? "ON" : "OFF"), 38, y + 182, 314, 48)) prefs.sound = !prefs.sound;
             if (Btn("Swipe sensitivity      " + (prefs.responsive ? "HIGH" : "NORMAL"), 38, y + 237, 314, 48)) prefs.responsive = !prefs.responsive;

@@ -1,15 +1,5 @@
 {
-  "note": "Frame numbers are 1-based at 30 fps in the source video. ref = a rear-view run clip whose full height is ref_height metres; it sets the pixel-to-metre scale for that video.",
-  "videos": {
-    "a": { "file": "tiger_greenscreen_a.mp4", "ref": [96, 118], "ref_height": 1.25 },
-    "b": { "file": "tiger_greenscreen_b.mp4", "ref": [453, 472], "ref_height": 1.25 }
-  },
-  "clips": [
-    { "name": "TigerRun",   "video": "a", "first": 96,  "last": 118, "step": 1, "fps": 30, "loop": 1, "cell": 512, "ground": "union" },
-    { "name": "TigerLeap",  "video": "b", "first": 333, "last": 370, "step": 1, "fps": 30, "loop": 0, "cell": 448, "ground": "first" },
-    { "name": "TigerDuck",  "video": "b", "first": 403, "last": 442, "step": 2, "fps": 15, "loop": 0, "cell": 448, "ground": "first" },
-    { "name": "TigerFall",  "video": "b", "first": 545, "last": 600, "step": 2, "fps": 15, "loop": 0, "cell": 448, "ground": "lerp" },
-    { "name": "TigerIdle",  "video": "a", "first": 256, "last": 300, "step": 2, "fps": 15, "loop": 2, "cell": 448, "ground": "union" },
-    { "name": "WildTiger",  "video": "a", "first": 4,   "last": 27,  "step": 1, "fps": 30, "loop": 1, "cell": 256, "ground": "union" }
-  ]
+  "note": "Forest animals for Herds.cs. Frame numbers are 1-based at 30 fps in the source video. Add a video and a clip per species; see README.md.",
+  "videos": {},
+  "clips": []
 }

@@ -22,8 +22,6 @@ public sealed class Herds
         new Species { clip = "Boar",     length = 1.4f, speed = 1.5f, group = 4 },
         new Species { clip = "Peacock",  length = 1.9f, speed = .8f,  group = 2 },
         new Species { clip = "Langur",   length = 1.3f, speed = 1.4f, group = 3 },
-        // Another tiger bounding through the trees: rare, so it stays a surprise.
-        new Species { clip = "WildTiger",length = 2.7f, speed = 6.5f, group = 1, rarity = .75f },
     };
     const float Block = 70, Ahead = 62;
     readonly Species[] present;
@@ -93,7 +91,7 @@ public sealed class Herds
                     card.Visible = true;
                     card.Show(clip, clip.At(time * (.94f + .12f * Hash(b, 30 + k)) + k * .37f), scale * (.88f + .2f * Hash(b, 40 + k)), !right);
                     card.Face(ground, eye.transform.position);
-                    card.SetTint(PhotoTiger.SceneLight());
+                    card.SetTint(PhotoCard.SceneLight());
                 }
             }
         }
