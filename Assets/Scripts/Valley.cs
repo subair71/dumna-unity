@@ -51,6 +51,7 @@ public sealed partial class Forest
         {
             foreach (int side in sides)
             {
+                if (Cleared(side)) continue;
                 var near = new Hillside(start, side);
                 int step = dense ? 4 : 5;
                 for (int k = 0; k < Length; k += step)

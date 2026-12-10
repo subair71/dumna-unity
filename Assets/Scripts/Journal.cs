@@ -69,6 +69,14 @@ namespace Dumna
             }
             outfit=i;return true;
         }
+        // Save Me with gems, Temple Run 2 style: 1, 2, 4, 8 ... gems per extra continue in one run.
+        public static int GemCost(Trail r)=>1<<Math.Min(6,r.gemRevives);
+        public bool GemRescue(Trail r)
+        {
+            int cost=GemCost(r);
+            if(gems<cost||!r.Revive(true))return false;
+            gems-=cost;r.gemRevives++;saved++;return true;
+        }
         public bool Rescue(Trail r)
         {
             if(wallet<25||!r.Revive())return false;
@@ -83,7 +91,7 @@ namespace Dumna
             records[r.pace]=Math.Max(records[r.pace],distance);
             longest=Math.Max(longest,distance);
             bestChain=Math.Max(bestChain,r.peak);
-            wallet+=r.paws;
+            wallet+=r.paws;gems+=r.gems;
             int award=SeasonReward(r,distance);
             for(int i=0;i<3;i++){
                 progress[i]=Math.Min(Goal(i),progress[i]+(i==0?distance:i==1?r.collected:r.powerCount));

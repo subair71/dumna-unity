@@ -4,9 +4,9 @@ namespace Dumna
 {
 public sealed class Pickups
 {
-    // Slots 0-6 follow Token; 7 and 8 hold red and blue coins.
-    readonly List<Transform>[] pool = new List<Transform>[9];
-    readonly int[] counts = new int[9];
+    // Slots 0-6 follow Token; 7 and 8 hold red and blue coins, 9 gems. Gaps are part of the forest.
+    readonly List<Transform>[] pool = new List<Transform>[10];
+    readonly int[] counts = new int[10];
     public Pickups()
     {
         for (int i = 0; i < pool.Length; i++)
@@ -46,6 +46,13 @@ public sealed class Pickups
         }
         else
         {
+            if(k==Token.Gem)
+            {
+                // A double cone: an octahedron-like gem.
+                Shape(t,PrimitiveType.Cube,"Gem",0,0,0,.36f,.36f,.36f,45,45);
+                Shape(t,PrimitiveType.Cube,"Light",0,0,0,.18f,.18f,.4f,45,45);
+                return t;
+            }
             if(k==Token.Magnet)
             {
                 for(int i=-1;i<=1;i+=2){
@@ -69,7 +76,8 @@ public sealed class Pickups
         System.Array.Clear(counts, 0, counts.Length);
         foreach (var m in run.markers)
         {
-            int k=m.type==Token.Paw&&m.value>1?5+m.value:(int)m.type;
+            if(m.type==Token.Gap)continue;
+            int k=m.type==Token.Paw&&m.value>1?5+m.value:m.type==Token.Gem?9:(int)m.type;
             if (m.at - run.distance > 66 || m.at < run.distance - 4 || (m.used && !m.IsHazard))
                 continue;
             int j = counts[k]++;
@@ -82,7 +90,8 @@ public sealed class Pickups
             t.rotation = Forest.Heading(z);
             if (!m.IsHazard)
             {
-                t.position += Vector3.up * (.86f + .08f * Mathf.Sin(m.at + run.distance));
+                // Zip line coins hang at the tiger's height under the rope.
+                t.position += Vector3.up * (.86f + 2.4f * Trail.ZipAt(m.at) + .08f * Mathf.Sin(m.at + run.distance));
                 if(m.type==Token.Paw && (run.magnet>0||run.Boosting)){
                     float pull=Mathf.SmoothStep(0,1,Mathf.InverseLerp(7,.55f,m.at-run.distance));
                     t.position=Vector3.Lerp(t.position,Forest.Point(run.distance+.5f,run.Reach*1.85f)+Vector3.up*(.78f+run.Rise),pull);

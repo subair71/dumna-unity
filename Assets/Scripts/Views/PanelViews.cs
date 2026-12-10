@@ -177,15 +177,23 @@ public sealed partial class DumnaGame
         public override void Escape() => game.Finish();
         public override void Draw(float H)
         {
-            float y = (H - 400) / 2;
-            ui.Glass(16, y, 358, 400);
+            float y = (H - 464) / 2;
+            ui.Glass(16, y, 358, 464);
             float beat = 1 + .08f * Max(0, Sin(Age * 7));
             ui.Coin(195 - 30 * beat, y + 14 + 30 * (1 - beat), 60 * beat);
             ui.Shadowed("CONTINUE?", 20, y + 76, 350, 46, 32, honey);
             ui.Text(game.CrashTip(), 20, y + 124, 350, 22, 14, Color.white);
-            ui.Text("3 seconds of protection   /   Once per run", 20, y + 148, 350, 22, 13, mint);
-            ui.Coins(purse, 150, y + 172, 28, 16, honey);
-            if (game.ads.ExtraLifeReady())
+            ui.Text(trail.revived ? "Coins and ads are used up   /   Gems still work" : "3 seconds of protection   /   Coins or ad once per run", 20, y + 148, 350, 22, 13, mint);
+            ui.Coins(purse, 112, y + 172, 28, 16, honey);
+            ui.Gem(236, y + 186, 20);
+            ui.Text(book.gems.ToString(), 250, y + 172, 60, 28, 16, Ui.GemColor, TextAnchor.MiddleLeft, true);
+            int cost = Journal.GemCost(trail);
+            if (ui.Action(IconArt.Id.Heart, "SAVE ME   " + cost + (cost == 1 ? " GEM" : " GEMS"), 32, y + 336, 326, 54, book.gems >= cost) && book.GemRescue(trail))
+            {
+                book.Save(); game.LogEvent("gem_life", cost); game.Resume(); return;
+            }
+            if (trail.revived) ui.Text("Find gems on the trail and the zip line,\nand earn them from level stars and mission sets.", 26, y + 206, 338, 52, 14, Color.white);
+            else if (game.ads.ExtraLifeReady())
             {
                 if (ui.Action(IconArt.Id.Double, "WATCH AD FOR 1 EXTRA LIFE", 32, y + 206, 326, 54))
                 {
@@ -198,12 +206,12 @@ public sealed partial class DumnaGame
                 string status = !game.release && !game.ads.online ? "Enable test ads in Settings to watch." : "Extra life ad currently unavailable";
                 ui.Text(status, 26, y + 206, 338, 52, 16, mint);
             }
-            bool afford = purse >= 25;
-            if (ui.Action(IconArt.Id.Coin, afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
+            bool afford = purse >= 25 && !trail.revived;
+            if (ui.Action(IconArt.Id.Coin, trail.revived ? "COIN CONTINUE USED" : afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
             {
                 book.Save(); game.Resume(); return;
             }
-            if (Btn("END RUN", 32, y + 336, 326, 48)) game.Finish();
+            if (Btn("END RUN", 32, y + 400, 326, 48)) game.Finish();
         }
     }
     sealed class GuideView : View

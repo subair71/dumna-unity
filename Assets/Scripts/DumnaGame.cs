@@ -29,6 +29,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     Trail trail;
     Forest forest;
     Pickups tokens;
+    readonly Rides rides = new Rides();
     Monsoon clouds;
     Atmosphere ambience;
     Wildlife wildlife;
@@ -118,6 +119,8 @@ public sealed partial class DumnaGame : MonoBehaviour
     // ---- Transitions ----
     void ResetTrail()
     {
+        // A new run starts on the course as built; forks taken last run are forgotten.
+        Route.Reset();
         trail = new Trail(Random.Range(1, 999999));
         trail.Configure(prefs.pace, book.levels, book.outfit, book.Multiplier);
         // Mode and level are set before StartAt so the first chunks already use the level's difficulty.
@@ -195,6 +198,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     }
     string CrashTip() => trail.crash == Token.Edge ? "Swipe toward the bend to turn" :
         trail.crash == Token.Fire ? "A second stumble lets the fire catch up" :
+        trail.crash == Token.Gap ? "Swipe up to leap the gap in the cliff path" :
         trail.crash == Token.Arch ? "Swipe down to duck under branches" :
         trail.crash == Token.Log ? "Swipe up to jump over low obstacles" : "Change lanes to dodge boulders";
 
@@ -279,7 +283,8 @@ public sealed partial class DumnaGame : MonoBehaviour
         else if (trail.dead)
         {
             if (prefs.sound) ambience.Hit();
-            if (!trail.revived) { mode = Mode.Rescue; pad.Clear(); }
+            // After the one coin or ad continue, gems can still buy more (cost doubles each time).
+            if (!trail.revived || book.gems >= Journal.GemCost(trail)) { mode = Mode.Rescue; pad.Clear(); }
             else Finish();
         }
         return true;
@@ -290,7 +295,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         float d = trail.distance, side = trail.Reach * 1.85f;
         float duck = Clamp01(Min(trail.crouch, .78f - trail.crouch) * 11);
         float swim = trail.Swim;
-        var pos = Forest.Point(d, side) + Vector3.up * ((-.49f + .036f * Sin(tick * 8)) * swim);
+        var pos = Forest.Point(d, side) + Vector3.up * ((-.49f + .036f * Sin(tick * 8)) * swim + 2.4f * trail.Hang);
         var rot = Forest.Heading(d);
         var forward = rot * Vector3.forward;
         var ahead = Forest.Heading(d + 6) * Vector3.forward;
@@ -305,6 +310,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         eye.farClipPlane = prefs.quality == 3 ? 100 : prefs.quality == 2 ? 84 : prefs.quality == 1 ? 69 : 54;
         forest.Update(d, ultra);
         tokens.Draw(trail);
+        rides.Draw(trail, cat.root);
         FrameCamera(pos, rot, tilt);
         clouds.Draw(d, tick, eye, ultra, prefs.weather);
         cat.Weather(Max(clouds.Wet, swim));
@@ -346,7 +352,7 @@ public sealed partial class DumnaGame : MonoBehaviour
                 clearance = Max(clearance, Min(SmoothStep(0, 1, behind / 2), SmoothStep(0, 1, (far + 3 - behind) / 2)));
         }
         float bob = steady ? 0 : .012f * Sin(trail.cycles * 4 * PI) - .045f * trail.impact;
-        float height = 2.05f + bob + .26f * trail.Rise + .57f * clearance - (replay ? .23f : .11f * shoulder);
+        float height = 2.05f + bob + .26f * trail.Rise + 1.9f * trail.Hang + .57f * clearance - (replay ? .23f : .11f * shoulder);
         eye.transform.position = Forest.Point(d - far, side) + Vector3.up * height;
 
         // Follow the centreline through bends. Faster paces show a little more of the path ahead.

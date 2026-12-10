@@ -14,7 +14,11 @@ public enum Token
     Magnet,
     // Crash causes only; never placed on the trail.
     Edge,
-    Fire
+    Fire,
+    // A break in the cliff path across all lanes: jump it or fall.
+    Gap,
+    // Rare premium pickup, spent on Save Me.
+    Gem
 }
 public sealed class Marker
 {
@@ -28,7 +32,7 @@ public sealed class Marker
     public bool used;
     public float Position(float distance)=>at;
     public float Lane => lane + shift;
-    public bool IsHazard => type==Token.Log||type==Token.Rock||type==Token.Arch;
+    public bool IsHazard => type==Token.Log||type==Token.Rock||type==Token.Arch||type==Token.Gap;
     public int District => (int)(at/200)%4;
     public Marker(Token t, int l, float z, float s = 0, int v = 1)
     {
@@ -102,12 +106,15 @@ public sealed class Trail
         shieldLevel=levels[0];magnetLevel=levels[1];doubleLevel=levels[2];
         perk=coat;multiplier=Math.Max(1,bonusMultiplier);
     }
-    public bool Revive()
+    // A second or later revive is only possible with gems (extra = true).
+    public bool Revive(bool extra = false)
     {
-        if(!dead||revived||banked)return false;
-        revived=true;dead=false;air=crouch=impact=velocity=queuedLeap=0;
+        if(!dead||banked||(revived&&!extra))return false;
+        revived=true;revives++;dead=false;air=crouch=impact=velocity=queuedLeap=0;
         quickDuck=false;descent=1;boost=0;
         x=target;
+        // Fallen into a gap: start again on the far edge.
+        if(crash==Token.Gap){while(InGap(distance)||InGap(distance+1))distance+=.5f;distance+=1;}
         protection=3;
         stumble=0;
         foreach(var m in markers)if(m.IsHazard&&m.at<distance+4)m.used=true;
@@ -121,6 +128,51 @@ public sealed class Trail
     public static readonly string[] Areas = { "SHOLA FALLS", "BAMBOO HOLLOW", "MOSS CAVERNS", "FIREFLY GROVE" };
     float start;
     public float Speed=>RunSpeed*(1-.42f*Swim-.12f*Climb)*(slowed>0?.78f:1)*(boost>0?BoostSpeed:1);
+
+    // ---- Set pieces in every 800 m circuit (fixed by distance so the forest can build them):
+    // cliff gaps in Bamboo Hollow and Firefly Grove, a mine cart through Moss Caverns and a zip line
+    // over the end of Firefly Grove. Forks are every 400 m (see Route).
+    public static readonly float[] Gaps = { 240, 650 };
+    public const float GapLength = 3, CartStart = 488, CartEnd = 592, ZipStart = 752, ZipLength = 63;
+    static float Local(float z) => z - (float)Math.Floor(z / 800) * 800;
+    public static bool InGap(float z)
+    {
+        float l = Local(z);
+        foreach (float g in Gaps) if (l >= g && l < g + GapLength) return true;
+        return false;
+    }
+    static float Ramp(float u, float length, float ease) =>
+        u < 0 || u >= length ? 0 : Math.Min(1, Math.Min(u / ease, (length - u) / ease));
+    // 0..1: how far into the mine cart or the zip line the course is at z.
+    public static float CartAt(float z) => Ramp(Local(z) - CartStart, CartEnd - CartStart, 3);
+    public static float ZipAt(float z) => z < ZipStart ? 0 : Ramp(Local(z - ZipStart), ZipLength, 4);
+    public float Cart => CartAt(distance);
+    public float Hang => ZipAt(distance);
+    // Gaps first, then the zip line's coin rope, in course order.
+    static float NextFixed(float from)
+    {
+        float best = float.MaxValue, cycle = (float)Math.Floor(from / 800) * 800;
+        for (int c = 0; c < 2; c++, cycle += 800)
+        {
+            foreach (float g in Gaps) if (cycle + g >= from) best = Math.Min(best, cycle + g);
+            if (cycle + ZipStart >= from) best = Math.Min(best, cycle + ZipStart);
+        }
+        return best;
+    }
+    void AddFixed(float z)
+    {
+        if (InGap(z + .01f))
+        {
+            for (int l = -1; l <= 1; l++) { markers.Add(new Marker(Token.Gap, l, z)); markers.Add(new Marker(Token.Gap, l, z + GapLength - .2f)); }
+            lastHazard = Math.Max(lastHazard, z + GapLength);
+            return;
+        }
+        // Zip line: a centre line of coins with one gem halfway.
+        for (float c = z + 6; c < z + ZipLength - 4; c += 5)
+            markers.Add(new Marker(Math.Abs(c - (z + ZipLength / 2)) < 1.3f ? Token.Gem : Token.Paw, 0, c));
+    }
+    float fixedAt;
+    public int gems, revives, gemRevives, forks;
 
     // ---- Power meter and Boost (Temple Run 2): coins fill the meter; a double tap spends it on a
     // few seconds of fast, untouchable running that steers, jumps and ducks by itself.
@@ -169,7 +221,7 @@ public sealed class Trail
         foreach (var m in markers)
             if (!m.used && m.at == row && m.lane == target)
             {
-                if (m.type == Token.Log && t < .3f && air <= 0) Jump();
+                if ((m.type == Token.Log || m.type == Token.Gap) && t < .3f && air <= 0) Jump();
                 if (m.type == Token.Arch && t < .25f && crouch <= 0) Slide();
             }
     }
@@ -192,15 +244,26 @@ public sealed class Trail
     public float ToBend => bendStart - distance;
     public bool TurnPending => !bendTurned && ToBend <= TurnWindow;
     public const int TurnBonus = 2;
+    public bool bendFork;
     void Schedule(float from)
     {
         bendStart = NextBend(from, out bendDir);
+        bendDir *= Route.Sign(bendStart);
+        bendFork = Route.IsFork(bendStart);
         bendTurned = bendStart < start + 60;
     }
     // Returns true when the swipe was used to take a bend rather than to change lane.
     public bool Turn(int dir)
     {
-        if (dead || bendTurned || dir != bendDir || ToBend > TurnWindow) return false;
+        if (dead || bendTurned || ToBend > TurnWindow) return false;
+        if (dir != bendDir)
+        {
+            // At a fork either way is open: the other way mirrors the rest of the course.
+            if (!bendFork || dir == 0) return false;
+            Route.Choose(bendStart);
+            bendDir = dir; forks++;
+        }
+        else if (bendFork) forks++;
         bendTurned = true; turns++; paws += TurnBonus;
         return true;
     }
@@ -211,25 +274,29 @@ public sealed class Trail
         next = start + 12;
         lastHazard = -100;
         chunks = 0; coinSeq = 0;
+        fixedAt = NextFixed(start + 20);
         markers.Clear();
         Schedule(start + 1);
         Fill();
     }
     const float JumpDuration = .86f;
     public float JumpProgress => air > 0 ? 1 - air / JumpDuration : 0;
-    public float Rise => Math.Max(0, 4 * (air / JumpDuration) * (1 - air / JumpDuration));
+    public float Rise => Math.Max(Math.Max(0, 4 * (air / JumpDuration) * (1 - air / JumpDuration)), .7f * Hang);
     public Trail(int seed)
     {
         rng = new Random(seed);
+        fixedAt = NextFixed(start + 20);
         Schedule(start + 1);
         Fill();
     }
     public void Steer(int dir)
     {
+        if (Hang > 0) return;
         target = Math.Min(1, Math.Max(-1, target + dir));
     }
     public void Jump()
     {
+        if (Hang > 0) return;
         if (air <= 0)
         {
             descent = 1;
@@ -242,6 +309,7 @@ public sealed class Trail
     }
     public void Slide()
     {
+        if (Hang > 0) return;
         queuedLeap = 0;
         if (air > 0) { quickDuck = true; descent = 3.6f; }
         else crouch = .78f;
@@ -307,6 +375,8 @@ public sealed class Trail
     {
         float local = z % 800;
         if (local >= 96 && local <= 146) return false;
+        foreach (float g in Gaps) if (local >= g - 24 && local <= g + GapLength + 22) return false;
+        if (z >= ZipStart - 8 && Local(z - ZipStart + 8) < ZipLength + 16) return false;
         float block = z % 400;
         return !(block >= 37 && block <= 46) && !(block >= 307 && block <= 316);
     }
@@ -314,6 +384,7 @@ public sealed class Trail
     {
         float spacing = pace == 0 ? 1.12f : pace == 2 ? .94f : 1;
         // Pickups draws up to 66 m ahead, so a chunk only needs to exist once it starts within 70 m.
+        while (fixedAt < distance + 70) { AddFixed(fixedAt); fixedAt = NextFixed(fixedAt + GapLength + .5f); }
         while (next < distance + 70)
         {
             int tier = Tier(), index;
@@ -344,12 +415,14 @@ public sealed class Trail
                 if (type == Token.Paw && slot && coin++ == 2) type = power;
                 bool hazard = type == Token.Log || type == Token.Arch || type == Token.Rock;
                 if (hazard && !Clear(z)) continue;
+                if (ZipAt(z) > 0 || InGap(z)) continue;
                 // Red (2) and blue (3) coins appear once the trail gets harder.
                 int value = 1;
                 if (type == Token.Paw)
                 {
                     if (tier >= 1 && coinSeq % 7 == 6) value = 2;
                     if (tier >= 2 && coinSeq % 13 == 12) value = 3;
+                    if (tier >= 1 && coinSeq % 61 == 60) { type = Token.Gem; value = 1; }
                     coinSeq++;
                 }
                 markers.Add(new Marker(type, e.lane, z, e.shift, value));
@@ -363,6 +436,12 @@ public sealed class Trail
     void Hit(Token type, bool lethal)
     {
         if (protection > 0 || boost > 0) return;
+        if (type == Token.Gap)
+        {
+            // A shield springs the tiger over the gap instead of letting it fall.
+            if (shield > 0) { shield = 0; air = JumpDuration; descent = 1; crouch = 0; return; }
+            crash = Token.Gap; dead = true; impact = 1; return;
+        }
         if (shield > 0) { shield = 0; protection = .6f; return; }
         impact = 1;
         if (lethal || stumble > 0)
@@ -417,6 +496,7 @@ public sealed class Trail
             }
             Schedule(bendStart + 1);
         }
+        if (Hang > 0) { target = 0; air = 0; crouch = 0; }
         // Critically damped steering integrates consistently at different frame rates.
         float delta = x - target, spring = 29, decay = (float)Math.Exp(-spring * dt);
         float v = velocity + spring * delta;
@@ -463,6 +543,9 @@ public sealed class Trail
                 paws += m.value * (bonus > 0 ? 2 : 1) + (chain%10==0?(perk==2?10:5):0);
                 if (boost <= 0) power = Math.Min(1, power + m.value / (float)PowerCoins);
                 break;
+            case Token.Gem:
+                gems++;
+                break;
             case Token.Shield:
                 powerCount++; shield = 8+2*shieldLevel+(perk==1?4:0);
                 break;
@@ -474,6 +557,7 @@ public sealed class Trail
                 break;
             default:
                 if (m.type == Token.Log && Rise > .32f) { leaps++; break; }
+                if (m.type == Token.Gap && Rise > .32f) { if (m.lane == 0 && InGap(m.at + 1)) leaps++; break; }
                 if (m.type == Token.Arch && crouch > 0) { ducks++; break; }
                 Hit(m.type, m.type == Token.Rock);
                 if (dead) return;

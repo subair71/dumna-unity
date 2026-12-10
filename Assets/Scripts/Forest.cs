@@ -8,22 +8,11 @@ public sealed partial class Forest
 {
     const int Length = 20, Count = 7;
     readonly Segment[] sections = new Segment[Count];
-    // Two tangent quarter circles with continuous heading and unit horizontal arc length.
+    // Two tangent quarter circles with continuous heading and unit horizontal arc length; Route adds forks.
     public static Vector3 Line(float z)
     {
-        const float r=80/PI;
-        float block=Floor(z/400), d=z-block*400;
-        float x=block*(230+2*r), f=block*(90+2*r);
-        if(d<40)f+=d;
-        else if(d<80){float a=(d-40)/r;x+=r*(1-Cos(a));f+=40+r*Sin(a);}
-        else if(d<310){x+=r+d-80;f+=40+r;}
-        else if(d<350){float a=(d-310)/r;x+=r+230+r*Sin(a);f+=40+r+r*(1-Cos(a));}
-        else {x+=230+2*r;f+=40+2*r+d-350;}
-        float h=(1.25f*Sin(z*.043f)+.38f*Sin(.078f*z));
-        float loc=Repeat(z,800);
-        h*=SmoothStep(0,1,InverseLerp(20,37,Abs(loc-120)));
-        if(loc>=160&&loc<180)h+=1.65f*Pow(Sin((loc-160)*PI/20),2);
-        return new Vector3(x,h,f);
+        Route.Center(z, out float x, out float h, out float f);
+        return new Vector3(x, h, f);
     }
     public static Quaternion Heading(float z) => Quaternion.LookRotation(Line(z + .12f) - Line(z - .12f),
                                                                          Vector3.up);
@@ -40,8 +29,11 @@ public sealed partial class Forest
         for (int i = start; i < start + Count; i++)
         {
             var s = sections[(i + Count) % Count];
-            if (i != s.index || dense!=s.dense)
+            // A fork choice changes the course past it, so those sections rebuild once.
+            bool moved = s.version != Route.Version && (Route.LastFlip == float.MinValue || (i + 1) * Length > Route.LastFlip - 40);
+            if (i != s.index || dense!=s.dense || moved)
                 s.Populate(i,dense);
+            s.version = Route.Version;
         }
     }
     sealed class Surface
@@ -113,6 +105,7 @@ public sealed partial class Forest
             fern = new Surface("Fern", t);
             stone = new Surface("Stone", t);
             cane=new Surface("Cane",t);mosshill=new Surface("Moss",t);glow=new Surface("Glow",t);
+            SetPieceSurfaces(t);
         }
         void Limb(Vector3 a, Vector3 b, float r, float top, int sides)
         {
@@ -187,7 +180,8 @@ public sealed partial class Forest
         readonly struct TrailRow
         {
             public readonly Vector3 leftBank, leftVerge, leftPath, rightPath, rightVerge, rightBank;
-            public TrailRow(float z)
+            // 'flat' (+1 or -1) levels that side's bank so a fork's other branch can run across it.
+            public TrailRow(float z, int flat = 0)
             {
                 var center = Line(z);
                 var right = Heading(z) * Vector3.right;
@@ -196,20 +190,24 @@ public sealed partial class Forest
                 rightPath = center + right * rightWidth;
                 leftVerge = leftPath - right * VergeWidth(z, -1) + U * .12f;
                 rightVerge = rightPath + right * VergeWidth(z, 1) + U * .12f;
-                leftBank = center - right * 21 + U * BankHeight(z, -1, 21);
-                rightBank = center + right * 21 + U * BankHeight(z, 1, 21);
+                leftBank = center - right * 21 + U * (flat < 0 ? -.02f : BankHeight(z, -1, 21));
+                rightBank = center + right * 21 + U * (flat > 0 ? -.02f : BankHeight(z, 1, 21));
             }
         }
         void Ground(int z, Surface path, Surface verge)
         {
-            var near = new TrailRow(z);
+            var near = new TrailRow(z, open);
             for (int k = 0; k < Length; k++)
             {
-                var far = new TrailRow(z + k + 1);
+                var far = new TrailRow(z + k + 1, open);
                 float v = (z + k) * .2f, end = (z + k + 1) * .2f;
-                path.Face(near.leftPath, far.leftPath, far.rightPath, near.rightPath, 0, v, 1, end);
-                verge.Face(near.leftVerge, far.leftVerge, far.leftPath, near.leftPath, .06f, v, .18f, end);
-                verge.Face(near.rightPath, far.rightPath, far.rightVerge, near.rightVerge, .74f, v, .86f, end);
+                if (Gap(z + k)) Chasm(near, far, z + k);
+                else
+                {
+                    path.Face(near.leftPath, far.leftPath, far.rightPath, near.rightPath, 0, v, 1, end);
+                    verge.Face(near.leftVerge, far.leftVerge, far.leftPath, near.leftPath, .06f, v, .18f, end);
+                    verge.Face(near.rightPath, far.rightPath, far.rightVerge, near.rightVerge, .74f, v, .86f, end);
+                }
                 earth.Face(near.leftBank, far.leftBank, far.leftVerge, near.leftVerge, 0, v, 4, end);
                 earth.Face(near.rightVerge, far.rightVerge, far.rightBank, near.rightBank, 0, v, 4, end);
                 near = far;
@@ -223,14 +221,17 @@ public sealed partial class Forest
             rnd = new System.Random(unchecked(id * 7919 + 311));
             int z0 = id * Length;
             int area=Max(0,z0)/200%4;
+            PrepareFork(z0);
             Ridge(z0);
             if(Trail.Ford(z0)){Crossing(z0);Flush();return;}
             if(area==2)Grotto(z0);
             var path = area == 2 || z0 % 800 == 160 ? stone : area == 3 ? earth : floor;
             var verge = area == 2 ? mosshill : area == 0 ? earth : grass;
             Ground(z0, path, verge);
+            Branch(z0); Rails(z0); Rope(z0);
             Vector3 Bank(float z,int side,float x)=>Point(z,x*side)+U*BankHeight(z,side,x);
             foreach(int s in sides){
+                if(Cleared(s))continue;
                 int count=area==2?4:area==1?7:area==3?9:13;
                 if(!dense)count=(count+1)/2;
                 for(int k=0;k<count;k++){
@@ -268,6 +269,7 @@ public sealed partial class Forest
             fern.Commit();
             stone.Commit();
             cane.Commit();mosshill.Commit();glow.Commit();
+            SetPieceFlush();
         }
     }
 }

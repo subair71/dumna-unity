@@ -87,6 +87,12 @@ public sealed partial class DumnaGame
             ui.Text(score.text, 192, 49, 115, 21, 14, Color.white, TextAnchor.MiddleLeft);
             ui.Bar(27, 74, 277, 4, Repeat(trail.distance / 200, 1), accent);
             if (ui.IconBtn(IconArt.Id.Pause, 328, 15, 48, Color.white)) { game.mode = Mode.Pause; game.pad.Clear(); }
+            if (trail.gems > 0)
+            {
+                ui.Glass(326, 66, 52, 26, 13);
+                ui.Gem(340, 79, 16);
+                ui.Text(trail.gems.ToString(), 350, 66, 26, 26, 14, Ui.GemColor, TextAnchor.MiddleLeft, true);
+            }
         }
         // Notices pickups and milestones.
         void Track(float now)
@@ -192,6 +198,8 @@ public sealed partial class DumnaGame
                 ui.alpha = before;
             }
             else if (game.streak > 0) ui.Shadowed("STREAK  +5", 70, 172, 250, 44, 28, honey);
+            else if (trail.Hang > 0 && Trail.ZipAt(trail.distance - 12) <= 0) ui.Shadowed("ZIP LINE!", 70, 172, 250, 44, 30, Ui.GemColor);
+            else if (trail.Cart > 0 && Trail.CartAt(trail.distance - 14) <= 0) ui.Shadowed("MINE CART!", 70, 172, 250, 44, 30, honey);
             else if (Repeat(trail.distance, 200) < 19) ui.Shadowed(Trail.Areas[trail.zone], 70, 172, 250, 44, 26, Color.white);
         }
         // Streaks rushing past the edges of the screen at the faster paces.
@@ -251,6 +259,15 @@ public sealed partial class DumnaGame
             float left = Clamp01(trail.ToBend / trail.TurnWindow), y = H * .42f;
             bool right = trail.bendDir > 0;
             float nudge = 6 * Sin(Time.unscaledTime * 12);
+            if (trail.bendFork)
+            {
+                // A fork: both ways are open, Temple Run style.
+                ui.Mirrored(IconArt.Id.Turn, 95 - nudge, y, 80, honey);
+                ui.Icon(IconArt.Id.Turn, 215 + nudge, y, 80, honey);
+                ui.Shadowed("FORK  /  PICK A WAY", 40, y + 86, 310, 34, 22, honey);
+                ui.Bar(120, y + 124, 150, 5, left, honey);
+                return true;
+            }
             if (right) ui.Icon(IconArt.Id.Turn, 155 + nudge, y, 80, honey);
             else ui.Mirrored(IconArt.Id.Turn, 155 - nudge, y, 80, honey);
             ui.Shadowed(right ? "SWIPE RIGHT" : "SWIPE LEFT", 60, y + 86, 270, 34, 22, honey);
@@ -276,12 +293,14 @@ public sealed partial class DumnaGame
                 }
                 else
                 {
-                    var arrow = m.type == Token.Log ? 0f : 180f;
-                    ui.Rotate(arrow, new Vector2(195, y + 22 + (m.type == Token.Log ? -bob : bob)));
-                    ui.Icon(IconArt.Id.Arrow, 173, y + (m.type == Token.Log ? -bob : bob), 44, c);
+                    bool up = m.type == Token.Log || m.type == Token.Gap;
+                    var arrow = up ? 0f : 180f;
+                    ui.Rotate(arrow, new Vector2(195, y + 22 + (up ? -bob : bob)));
+                    ui.Icon(IconArt.Id.Arrow, 173, y + (up ? -bob : bob), 44, c);
                     ui.Unrotate();
                 }
-                string label = m.type == Token.Log ? (now ? "SWIPE UP" : "JUMP SOON") :
+                string label = m.type == Token.Gap ? (now ? "JUMP THE GAP" : "GAP AHEAD") :
+                               m.type == Token.Log ? (now ? "SWIPE UP" : "JUMP SOON") :
                                m.type == Token.Arch ? (now ? "SWIPE DOWN" : "DUCK SOON") : "CHANGE LANE";
                 ui.Shadowed(label, 60, y + 50, 270, 32, 20, c);
                 ui.Bar(120, y + 86, 150, 5, left / 1.35f, c);
