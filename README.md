@@ -23,7 +23,12 @@ Set UNITY_EDITOR to the full path of the editor executable if your install is el
 
 ## How the project works
 
-- **Trail.cs** owns steering, speed, timing, obstacle rows and power-ups. Tests run directly against this file.
+- **Trail.cs** owns steering, speed, timing, obstacles and power-ups. Tests run directly against this file.
+  - A wildfire chases the tiger. Logs, branches and missed bends make it stumble and the fire closes in; a second stumble before the fire falls back, or a boulder, ends the run.
+  - The path turns right at 40 m and left at 310 m of every 400 m. A sideways swipe inside the turn window takes the bend for 2 coins, otherwise it changes lane. Bends in the first 60 m are automatic. Phone tilt nudges the tiger toward coins.
+  - Obstacles come from a hand-designed chunk library in four difficulty tiers. No row puts boulders in all lanes, and chunks keep at least a second between hazards. `Checks` runs a bot through 36 runs of 2400 m at every pace and fails on any stumble.
+- **Missions.cs** holds mission sets: finishing all three raises the score multiplier (up to x30). Tiger coats are characters with a perk each.
+- **Wildfire.cs** adds the fire's light and crackle; **Views/RunView.cs** draws the flames, embers, bend cue and score.
 - **Forest.cs** builds seven reusable 20-metre sections with separate meshes for the soil, banks, wood, canopy, ferns and boulders. Track positions and the chase camera use the same centreline.
 - **Bengal.cs** loads seven skinned surfaces, a 24-joint hierarchy and three sampled actions from Resources/Wild/Bengal.bytes. The tail spans two strides. A separate groom layer carries 20,500 tufts.
 - **Monsoon.cs** varies the sunlight, fog, rain and trail smoothness with distance. **Pickups.cs** reuses collectibles and obstacles. **DumnaGame.cs** runs the frame loop, chase camera and screen transitions. Each screen (home, run HUD, pause/result, settings, Den, Camp, ranks, spin, rescue, guide, replay, demo ad) is a `View` in **Views/** that draws itself and handles Back. **UI/Ui.cs** holds the shared palette and drawing kit, and **Settings.cs** the player options and frame-rate budget.

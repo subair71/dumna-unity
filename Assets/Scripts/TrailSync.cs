@@ -83,7 +83,8 @@ public sealed partial class Journal
         if(wallet<0||wallet>100000000||metres<0||metres>1000000000||longest<0||longest>metres||
            outfit<0||outfit>2||owned<1||owned>7||day>Today+1||gift>Today+1||boxes<0||boxes>1000000||
            levels==null||levels.Length!=3||records==null||records.Length!=3||progress==null||progress.Length!=3)return false;
-        for(int i=0;i<3;i++)if(levels[i]<0||levels[i]>3||records[i]<0||records[i]>longest||progress[i]<0||progress[i]>500)return false;
+        if(missionSet<0||missionSet>10000||missionProgress==null||missionProgress.Length!=3)return false;
+        for(int i=0;i<3;i++)if(missionProgress[i]<0||levels[i]<0||levels[i]>3||records[i]<0||records[i]>longest||progress[i]<0||progress[i]>500)return false;
         return true;
     }
 }

@@ -31,6 +31,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     Monsoon clouds;
     Atmosphere ambience;
     Wildlife wildlife;
+    Wildfire fire;
     float tick, lean, opening, streak, follow, resume, flash, unlocked;
     int dailyBonus, selected;
     bool record, doubled, picked, focused = true;
@@ -56,6 +57,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         eye.farClipPlane = 100;
         eye.clearFlags = CameraClearFlags.Skybox;
         wildlife = new Wildlife();
+        fire = new Wildfire();
         cat = new Bengal();
         cat.SetCoat(book.outfit);
         forest = new Forest();
@@ -88,6 +90,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         StopSync(); StopServices(); ReleasePulse();
         if (views != null) foreach (var v in views) v.Dispose();
         cat?.Dispose();
+        fire?.Dispose();
         ads.Dispose();
         clouds?.Restore();
         frost.Dispose();
@@ -110,7 +113,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     void ResetTrail()
     {
         trail = new Trail(Random.Range(1, 999999));
-        trail.Configure(prefs.pace, book.levels);
+        trail.Configure(prefs.pace, book.levels, book.outfit, book.Multiplier);
         trail.StartAt(selected);
         trail.challenge = prefs.challenge;
         unlocked = 0; written = 0; wildlife.Reset();
@@ -179,7 +182,9 @@ public sealed partial class DumnaGame : MonoBehaviour
         book.Save(); unlocked = tick + 2.1f; newMap = Trail.Areas[trail.zone];
         LogEvent("map_discovered", trail.zone);
     }
-    string CrashTip() => trail.crash == Token.Arch ? "Swipe down to duck under branches" :
+    string CrashTip() => trail.crash == Token.Edge ? "Swipe toward the bend to turn" :
+        trail.crash == Token.Fire ? "Two stumbles close together and the fire catches you" :
+        trail.crash == Token.Arch ? "Swipe down to duck under branches" :
         trail.crash == Token.Log ? "Swipe up to jump over low obstacles" : "Change lanes to dodge boulders";
 
     // ---- Frame loop ----
@@ -226,8 +231,8 @@ public sealed partial class DumnaGame : MonoBehaviour
         if (written == 0 && prefs.sound) ambience.Call();
         int previousBrush = trail.brushes;
         float previousImpact = trail.impact;
-        pad.Read(trail, prefs.responsive);
-        int old = trail.paws, oldPowers = trail.powerCount;
+        pad.Read(trail, prefs.responsive, prefs.tilt);
+        int old = trail.paws, oldPowers = trail.powerCount, oldStumbles = trail.stumbles;
         streak = Max(0, streak - Time.deltaTime);
         // Near misses briefly slow time unless the steady camera or the timed mode is on.
         float dt = Min(.09f, Time.deltaTime) * (trail.near > .49f && !prefs.steady && prefs.challenge != 2 ? .57f : 1);
@@ -244,6 +249,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         flash = picked ? .34f : Max(0, flash - Time.deltaTime);
         lean = Lerp(lean, Clamp(trail.velocity * .13f, -1, 1), 1 - Exp(-18 * Time.deltaTime));
         follow = Lerp(follow, trail.x, 1 - Exp(-Time.deltaTime * 10));
+        if (trail.stumbles > oldStumbles && prefs.sound) ambience.Hit();
         Discover(); Remember();
         if (trail.dead || trail.won || trail.impact > previousImpact || previousBrush < trail.brushes) Pulse();
         if (trail.won) Finish();
@@ -258,7 +264,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     void RenderFrame()
     {
         bool ultra = prefs.Ultra, steady = prefs.steady;
-        float d = trail.distance, side = trail.x * 1.85f;
+        float d = trail.distance, side = trail.Reach * 1.85f;
         float duck = Clamp01(Min(trail.crouch, .78f - trail.crouch) * 11);
         float swim = trail.Swim;
         var pos = Forest.Point(d, side) + Vector3.up * ((-.49f + .036f * Sin(tick * 8)) * swim);
@@ -295,6 +301,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         eye.fieldOfView = 56 - 2 * intro - 6 * film + (trail.Speed - 10.5f) * .49f + (steady ? 0 : trail.Rise * 2.4f);
         clouds.Draw(d, tick, eye, ultra, prefs.weather);
         cat.Weather(Max(clouds.Wet, swim));
+        fire.Draw(trail, Forest.Point(d - 1.5f - trail.chase * .5f, 0) + Vector3.up * 1.2f, mode == Mode.Run || mode == Mode.Rescue, prefs.sound, tick);
         wildlife.Draw(trail, cat, tick, mode == Mode.Run, prefs.quality >= 1);
         ambience.Draw(trail, mode == Mode.Run || mode == Mode.Rescue || (mode == Mode.Result && picked), ultra, prefs.sound, clouds.Wet,
                       trail.dead && mode != Mode.Result && mode != Mode.Replay, picked, steady);

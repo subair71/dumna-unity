@@ -7,7 +7,7 @@ namespace Dumna
 public static class IconArt
 {
     public const int Size = 96;
-    public enum Id { Coin, CoinMark, Paw, Shield, Magnet, Double, Pause, Gear, Lock, Trophy, Gift, Play, Wheel, Book, Arrow, Home, Replay, Star, Heart, Chest, Back, Next, Ring }
+    public enum Id { Coin, CoinMark, Paw, Shield, Magnet, Double, Pause, Gear, Lock, Trophy, Gift, Play, Wheel, Book, Arrow, Home, Replay, Star, Heart, Chest, Back, Next, Ring, Flame, Turn }
     public static readonly int Count = Enum.GetValues(typeof(Id)).Length;
 
     // Alpha (0..255) per pixel, row 0 at the top.
@@ -148,6 +148,22 @@ public static class IconArt
         case Id.Next:
             return Min(Segment(x, y, .34f, .16f, .68f, .5f, .085f), Segment(x, y, .68f, .5f, .34f, .84f, .085f));
         case Id.Ring: return Ringd(x, y, .5f, .5f, .42f, .06f);
+        case Id.Flame:
+        {
+            // Teardrop: round base, pointed tip leaning slightly.
+            float body = Circle(x, y, .5f, .66f, .3f);
+            float tip = Polygon(x, y, new[] { .21f, .62f, .56f, .03f, .79f, .62f });
+            return Min(body, tip) - .01f;
+        }
+        case Id.Turn:
+        {
+            // Bent arrow: up, round the corner, then right.
+            float stem = Segment(x, y, .3f, .9f, .3f, .42f, .085f);
+            float elbow = Max(Ringd(x, y, .54f, .42f, .24f, .085f), (x > .54f || y > .42f) ? 1f : -1f);
+            float bar = Segment(x, y, .54f, .18f, .64f, .18f, .085f);
+            float head = Polygon(x, y, new[] { .6f, .0f, .95f, .18f, .6f, .36f }) - .01f;
+            return Min(Min(stem, elbow), Min(bar, head));
+        }
         }
         return 1;
     }

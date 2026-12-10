@@ -20,11 +20,13 @@ static class Preview{
     Set("selected",0); Call("ResetTrail");
     Shot("run",1,.12f,()=>{var t=(Trail)Get("trail"); t.distance=251; t.paws=40; t.shield=5; t.magnet=3; t.shieldLevel=1; t.markers.Clear(); t.markers.Add(new Marker(Token.Log,0,t.distance+6)); t.x=0;
       Call("OnGUI"); t.paws=47; });
+    Shot("run-fire",1,.12f,()=>{var t=(Trail)Get("trail"); t.distance=300; t.paws=52; t.stumble=6; t.stumbles=1; t.chase=3; t.multiplier=4; t.markers.Clear();});
+    Shot("run-bend",1,.12f,()=>{var t=(Trail)Get("trail"); t.distance=300; t.stumble=0; t.chase=16; t.markers.Clear(); while(!t.TurnPending){t.markers.Clear(); t.Tick(.02f);} });
     Shot("pause",2,2);
     Shot("result",3,1.3f,()=>{var t=(Trail)Get("trail"); t.dead=true; t.crash=Token.Log; Set("record",true); Set("dailyBonus",0); Set("written",50);});
     Shot("rescue",6,.5f);
     Shot("camp",8,2,()=>{Call("OpenCamp");});
-    Shot("den",5,2);
+    Shot("den",5,2,()=>{book.missionProgress[0]=320; book.missionProgress[1]=12; book.missionSet=2;});
     Shot("settings",4,2);
     Shot("spin",10,2);
     Shot("social",11,2);

@@ -49,9 +49,10 @@ public sealed partial class DumnaGame
             ui.Coins(RoundToInt(coins * grow), 145, y + 130, 34, 22, honey);
             ui.Text(trail.won ? (prefs.challenge == 1 ? "800 m   /   +60 coins" : "60 seconds   /   +20 coins") : game.CrashTip(),
                     28, y + 168, 334, 22, 14, mint);
-            ui.Text(game.dailyBonus > 0 ? "GOAL BONUS  +" + game.dailyBonus + " COINS" : Journal.Pace[prefs.pace] + "    /    BEST CHAIN  " + trail.peak,
+            string score = "SCORE  " + RoundToInt(trail.Score * grow).ToString("N0");
+            ui.Text(game.dailyBonus > 0 ? score + "    /    GOAL BONUS  +" + game.dailyBonus : score + "    /    BEST CHAIN  " + trail.peak,
                     28, y + 190, 334, 22, 13, honey);
-            Goals(y + 220);
+            Missions(y + 220, age);
             if (ui.Action(IconArt.Id.Play, "RUN AGAIN", 40, y + 330, 310, 62)) game.StartRun();
             float row = y + 408;
             if (trail.dead && game.written >= 2)
@@ -66,16 +67,24 @@ public sealed partial class DumnaGame
             else ui.Text(game.doubled ? "DOUBLED" : "BEST " + game.best + " m", 125, row, 140, 46, 15, honey, TextAnchor.MiddleCenter, true);
             if (ui.IconBtn(IconArt.Id.Home, 282, row, 46, Color.white, "HOME")) game.HomeMenu();
         }
-        void Goals(float y)
+        // Mission set progress; a finished set celebrates the new multiplier instead.
+        void Missions(float y, float age)
         {
-            ui.Text("TODAY'S GOALS", 40, y, 310, 20, 13, mint, TextAnchor.MiddleLeft);
+            if (book.setCompleted)
+            {
+                float s = 1 + .12f * Max(0, Sin(age * 6));
+                ui.Text("SET COMPLETE", 40, y + 4, 310, 22, 14, mint);
+                ui.Shadowed("MULTIPLIER  x" + book.Multiplier, 40 - 20 * (s - 1), y + 28, 310 + 40 * (s - 1), 52, (int)(32 * s), honey);
+                ui.Text("Next missions are waiting in the Den", 40, y + 82, 310, 20, 13, Color.white);
+                return;
+            }
+            ui.Text("MISSIONS   /   x" + book.Multiplier, 40, y, 310, 20, 13, mint, TextAnchor.MiddleLeft);
             for (int i = 0; i < 3; i++)
             {
                 float r = y + 24 + i * 28;
-                bool done = (book.mask & (1 << i)) != 0;
-                int goal = book.Goal(i);
-                ui.Text(book.Mission(i), 40, r, 190, 24, 13, done ? mint : Color.white, TextAnchor.MiddleLeft);
-                ui.Bar(232, r + 9, 94, 7, (float)book.progress[i] / goal, done ? Ui.Jade : honey);
+                bool done = book.MissionDone(i);
+                ui.Text(book.MissionText(i), 40, r, 200, 24, 13, done ? mint : Color.white, TextAnchor.MiddleLeft);
+                ui.Bar(244, r + 9, 82, 7, (float)book.missionProgress[i] / book.MissionGoal(i), done ? Ui.Jade : honey);
                 if (done) ui.Icon(IconArt.Id.Star, 330, r + 2, 20, honey);
             }
         }
@@ -123,9 +132,10 @@ public sealed partial class DumnaGame
                 if (Btn("Google test ads      " + (game.ads.online ? "ON" : "OFF"), 38, y + 347, 314, 48)) game.ads.Connect(!game.ads.online);
                 Text("ON connects to Google for this session.\nOFF uses local demos. No real ad revenue.", 25, y + 397, 340, 46, 12, mint);
             }
-            if (Btn("Hints " + (prefs.hints ? "on" : "off"), 38, y + 447, 96, 46)) prefs.hints = !prefs.hints;
-            if (Btn(prefs.fps == 3 ? "Auto FPS" : Performance.Targets[prefs.fps] + " FPS", 140, y + 447, 103, 46)) prefs.fps = (prefs.fps + 1) % 4;
-            if (Btn(prefs.haptics ? "Buzz on" : "Buzz off", 249, y + 447, 103, 46)) prefs.haptics = !prefs.haptics;
+            if (Btn("Hints " + (prefs.hints ? "on" : "off"), 38, y + 447, 74, 46)) prefs.hints = !prefs.hints;
+            if (Btn(prefs.fps == 3 ? "Auto FPS" : Performance.Targets[prefs.fps] + " FPS", 118, y + 447, 76, 46)) prefs.fps = (prefs.fps + 1) % 4;
+            if (Btn(prefs.haptics ? "Buzz on" : "Buzz off", 200, y + 447, 74, 46)) prefs.haptics = !prefs.haptics;
+            if (Btn(prefs.tilt ? "Tilt on" : "Tilt off", 280, y + 447, 72, 46)) prefs.tilt = !prefs.tilt;
             if (Btn("DONE", 38, y + 505, 314, 50, true)) game.Apply();
         }
     }
@@ -138,7 +148,7 @@ public sealed partial class DumnaGame
             float y = (H - 400) / 2;
             ui.Glass(16, y, 358, 400);
             float beat = 1 + .08f * Max(0, Sin(Age * 7));
-            ui.Icon(IconArt.Id.Heart, 195 - 30 * beat, y + 14 + 30 * (1 - beat), 60 * beat, Ui.Ruby);
+            ui.Coin(195 - 30 * beat, y + 14 + 30 * (1 - beat), 60 * beat);
             ui.Shadowed("CONTINUE?", 20, y + 76, 350, 46, 32, honey);
             ui.Text(game.CrashTip(), 20, y + 124, 350, 22, 14, Color.white);
             ui.Text("3 seconds of protection   /   Once per run", 20, y + 148, 350, 22, 13, mint);
@@ -146,7 +156,7 @@ public sealed partial class DumnaGame
             if (game.release) ui.Text("Spend coins to return to the trail.", 26, y + 206, 338, 52, 16, mint);
             if (!game.release && ui.Action(IconArt.Id.Double, "EXTRA LIFE AD", 32, y + 206, 326, 54)) { game.ads.Begin(true); return; }
             bool afford = purse >= 25;
-            if (ui.Action(IconArt.Id.Heart, afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
+            if (ui.Action(IconArt.Id.Coin, afford ? "CONTINUE  25" : "NEED 25 COINS", 32, y + 270, 326, 54, game.release && afford) && book.Rescue(trail))
             {
                 book.Save(); game.Resume(); return;
             }

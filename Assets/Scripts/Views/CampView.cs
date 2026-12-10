@@ -94,15 +94,15 @@ public sealed partial class DumnaGame
             if (game.release)
             {
                 Text("JUNGLE STORE", 20, y + 145, 350, 30, 18, honey);
-                if (Btn("TIGER SKINS    /    " + purse + " COINS", 31, y + 188, 328, 48, true)) { game.OpenDen(2); return; }
-                if (Btn("UPGRADE SKILLS", 31, y + 246, 328, 47)) { game.OpenDen(1); return; }
+                if (Btn("TIGERS    /    " + purse + " COINS", 31, y + 188, 328, 48, true)) { game.OpenDen(3); return; }
+                if (Btn("UPGRADE SKILLS", 31, y + 246, 328, 47)) { game.OpenDen(2); return; }
                 Text("Optional Firebase Analytics uses an install ID,\ndevice details and events to measure play.", 19, y + 303, 352, 53, 13, mint);
                 if (Btn(prefs.metrics ? "TURN ANALYTICS OFF" : "TURN ANALYTICS ON", 31, y + 366, 328, 47)) game.ToggleMetrics("Analytics unavailable");
                 return;
             }
             bool store = game.PlayStore;
             Text(store ? "GOOGLE PLAY" : "TEST STORE    /    NO REAL PAYMENTS", 21, y + 143, 348, 31, 14, mint);
-            if (Btn("TIGER SKINS    /    " + purse + " COINS", 31, y + 179, 328, 43, true)) { game.OpenDen(2); return; }
+            if (Btn("TIGERS    /    " + purse + " COINS", 31, y + 179, 328, 43, true)) { game.OpenDen(3); return; }
             string first = book.adFree ? (store ? "ADS REMOVED" : "RESTORE TEST ADS") : store ? "REMOVE ADS    " + game.priceAds : "TEST REMOVE ADS";
             if (Btn(first, 31, y + 229, 328, 44))
             {

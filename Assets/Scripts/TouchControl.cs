@@ -25,17 +25,25 @@ sealed class TouchControl
         if(d.sqrMagnitude<threshold*threshold)return;
         if(Abs(d.x)>Abs(d.y)){
             if(consumed&&Abs(d.x)<threshold*1.65f)return;
-            run.Steer(d.x>0?1:-1);
+            Side(run,d.x>0?1:-1);
             // Let a longer sweep cross both lanes or flow into a jump.
             origin=p;start=Time.unscaledTime;consumed=true;return;
         }
         else if(d.y>0)run.Jump();else run.Slide();
         Clear();
     }
-    public void Read(Trail run,bool fast)
+    // A sideways swipe takes the bend when one is coming up, otherwise it changes lane.
+    static void Side(Trail run,int dir){if(!run.Turn(dir))run.Steer(dir);}
+    float lean;
+    public void Read(Trail run,bool fast,bool tilt=false)
     {
-        if(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.A))run.Steer(-1);
-        if(Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.D))run.Steer(1);
+        // Phone tilt nudges the tiger within its lane; a small dead zone keeps it still when held flat.
+        float a=tilt?Input.acceleration.x:0;
+        a=Abs(a)<.05f?0:(a-Sign(a)*.05f)*2.6f;
+        lean=Lerp(lean,Clamp(a,-1,1),1-Exp(-10*Time.unscaledDeltaTime));
+        run.tilt=lean;
+        if(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.A))Side(run,-1);
+        if(Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.D))Side(run,1);
         if(Input.GetKeyDown(KeyCode.UpArrow)||Input.GetKeyDown(KeyCode.Space))run.Jump();
         if(Input.GetKeyDown(KeyCode.DownArrow)||Input.GetKeyDown(KeyCode.S))run.Slide();
         if(Input.touchSupported && Application.isMobilePlatform)
