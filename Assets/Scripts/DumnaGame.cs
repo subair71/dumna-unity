@@ -35,7 +35,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     Wildfire fire;
     float tick, lean, opening, streak, follow, resume, flash, unlocked;
     // Impact feedback: camera shake 0..1, a brief freeze on hits and a field-of-view kick on close calls.
-    float shake, hitStop, kick;
+    float shake, hitStop, kick, rush;
     int dailyBonus, selected;
     bool record, doubled, picked, focused = true;
     string notice = "", newMap = "";
@@ -246,6 +246,12 @@ public sealed partial class DumnaGame : MonoBehaviour
         int previousBrush = trail.brushes;
         float previousImpact = trail.impact;
         pad.Read(trail, prefs.responsive, prefs.tilt);
+        // Double tap: a Head Start in the first 40 m if one is owned, otherwise the power meter's Boost.
+        if (pad.TakeDoubleTap())
+        {
+            if (book.headStarts > 0 && trail.HeadStart()) { book.headStarts--; book.Save(); LogEvent("head_start", book.headStarts); }
+            else if (trail.Boost()) LogEvent("boost", trail.boosts);
+        }
         int old = trail.paws, oldPowers = trail.powerCount, oldStumbles = trail.stumbles;
         streak = Max(0, streak - Time.deltaTime);
         // Near misses briefly slow time unless the steady camera or the timed mode is on.
@@ -353,8 +359,10 @@ public sealed partial class DumnaGame : MonoBehaviour
         subjectAim.y = trailAim.y;
         eye.transform.LookAt(Vector3.Lerp(trailAim, subjectAim, .65f));
         if (!steady) eye.transform.Rotate(0, 0, -1.35f * lean - .06f * bendAngle);
-        eye.fieldOfView = (replay ? 51 : 56) + (steady ? 0 : 4 * pace + 1.25f * trail.Rise - 1.5f * shoulder + 3.5f * kick * kick);
         float dt = Min(Time.unscaledDeltaTime, .05f);
+        // Boost widens the view while it lasts, easing in and out.
+        rush = Lerp(rush, trail.Boosting && !replay ? 1 : 0, 1 - Exp(-dt * 5));
+        eye.fieldOfView = (replay ? 51 : 56) + (steady ? 0 : 4 * pace + 1.25f * trail.Rise - 1.5f * shoulder + 3.5f * kick * kick + 9 * rush);
         kick = Max(0, kick - dt * 2.2f);
         if (shake > 0 && !steady && !replay)
         {

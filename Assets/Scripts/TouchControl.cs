@@ -8,7 +8,20 @@ sealed class TouchControl
     Vector2 origin;
     float start;
     bool tracking,consumed;
+    // A quick tap that is not a swipe; two within a third of a second spend the power meter.
+    float lastTap=-9;
+    bool doubleTap;
+    public bool TakeDoubleTap(){bool d=doubleTap;doubleTap=false;return d;}
     public void Clear(){tracking=false;id=-1;}
+    void Up(Vector2 p)
+    {
+        if(!tracking||consumed)return;
+        float now=Time.unscaledTime;
+        float slop=Min(Screen.width,Screen.height)*.04f;
+        if(now-start>.28f||(p-origin).sqrMagnitude>slop*slop)return;
+        if(now-lastTap<.34f){doubleTap=true;lastTap=-9;}
+        else lastTap=now;
+    }
     void Down(int finger,Vector2 p)
     {
         if(tracking||p.y>Screen.safeArea.yMax-Screen.height*.115f)return;
@@ -46,6 +59,7 @@ sealed class TouchControl
         if(Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.D))Side(run,1);
         if(Input.GetKeyDown(KeyCode.UpArrow)||Input.GetKeyDown(KeyCode.Space))run.Jump();
         if(Input.GetKeyDown(KeyCode.DownArrow)||Input.GetKeyDown(KeyCode.S))run.Slide();
+        if(Input.GetKeyDown(KeyCode.B))doubleTap=true;
         if(Input.touchSupported && Application.isMobilePlatform)
         {
             for(int i=0;i<Input.touchCount;i++)
@@ -54,6 +68,7 @@ sealed class TouchControl
                 if(f.phase==TouchPhase.Began)Down(f.fingerId,f.position);
                 if(!tracking||id!=f.fingerId)continue;
                 if(f.phase!=TouchPhase.Canceled)Drag(run,f.position,fast);
+                if(f.phase==TouchPhase.Ended)Up(f.position);
                 if(f.phase==TouchPhase.Ended||f.phase==TouchPhase.Canceled)Clear();
             }
             if(Input.touchCount==0)Clear();
@@ -61,7 +76,7 @@ sealed class TouchControl
         }
         if(Input.GetMouseButtonDown(0))Down(0,Input.mousePosition);
         if(tracking)Drag(run,Input.mousePosition,fast);
-        if(Input.GetMouseButtonUp(0))Clear();
+        if(Input.GetMouseButtonUp(0)){Up(Input.mousePosition);Clear();}
     }
 }
 }

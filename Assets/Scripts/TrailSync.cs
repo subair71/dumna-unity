@@ -86,6 +86,7 @@ public sealed partial class Journal
         if(missionSet<0||missionSet>10000||missionProgress==null||missionProgress.Length!=3)return false;
         if(levelOpen<1||levelOpen>Trail.MaxLevel||levelPick<1||levelPick>levelOpen||levelStars==null||levelStars.Length!=Trail.MaxLevel+1)return false;
         foreach(int s in levelStars)if(s<0||s>3)return false;
+        if(headStarts<0||headStarts>HeadStartMax)return false;
         for(int i=0;i<3;i++)if(missionProgress[i]<0||levels[i]<0||levels[i]>3||records[i]<0||records[i]>longest||progress[i]<0||progress[i]>500)return false;
         return true;
     }

@@ -7,6 +7,14 @@ namespace Dumna
 public sealed partial class Journal
 {
     public int levelOpen = 1, levelPick = 1;
+    // Head Starts (Temple Run 2): bought in the Den, used with a double tap in a run's first 40 m.
+    public int headStarts;
+    public const int HeadStartPrice = 50, HeadStartMax = 9;
+    public bool BuyHeadStart()
+    {
+        if (wallet < HeadStartPrice || headStarts >= HeadStartMax) return false;
+        wallet -= HeadStartPrice; headStarts++; return true;
+    }
     public int[] levelStars = new int[Trail.MaxLevel + 1];
     // For the result screen only: the run that just opened a new level.
     [NonSerialized] public bool levelOpened;
@@ -33,6 +41,7 @@ public sealed partial class Journal
         int carried = PlayerPrefs.HasKey("levelOpen") ? 1 : PlayerPrefs.GetInt("adventures") > 0 ? 3 : 1;
         levelOpen = Math.Max(1, Math.Min(Trail.MaxLevel, PlayerPrefs.GetInt("levelOpen", carried)));
         levelPick = Math.Max(1, Math.Min(levelOpen, PlayerPrefs.GetInt("levelPick", levelOpen)));
+        headStarts = Math.Max(0, Math.Min(HeadStartMax, PlayerPrefs.GetInt("headStarts")));
         for (int i = 1; i <= Trail.MaxLevel; i++)
             levelStars[i] = Math.Max(0, Math.Min(3, PlayerPrefs.GetInt("levelStars" + i)));
         if (!PlayerPrefs.HasKey("levelOpen") && carried == 3) levelStars[1] = levelStars[2] = 1;
@@ -41,6 +50,7 @@ public sealed partial class Journal
     {
         PlayerPrefs.SetInt("levelOpen", levelOpen);
         PlayerPrefs.SetInt("levelPick", levelPick);
+        PlayerPrefs.SetInt("headStarts", headStarts);
         for (int i = 1; i <= Trail.MaxLevel; i++) PlayerPrefs.SetInt("levelStars" + i, levelStars[i]);
     }
 }

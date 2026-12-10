@@ -195,6 +195,39 @@ class Checks
         coinShare /= levelRuns;
         Require(coinShare > .35 && coinShare < .65, $"coin star target is {coinShare:P0} of placed coins");
         Require(hazardsLate > hazardsEarly * 1.15, $"level 10 denser than level 1 ({hazardsLate / 12:0.0} vs {hazardsEarly / 12:0.0} per 100 m)");
+        // Power meter and Boost: coins fill it, a boost runs untouched through dense trail, and ends with grace.
+        var power = new Trail(77);
+        power.Configure(2, new int[3]);
+        power.StartAt(0);
+        Require(power.CanHeadStart && power.HeadStart() && !power.HeadStart() && power.Boosting, "head start once");
+        float slow = power.RunSpeed;
+        Require(Math.Abs(power.Speed - slow * Trail.BoostSpeed) < .01f, "boost speed");
+        int boostedHits = 0, clipped = 0;
+        for (int bn = 0; bn < 25; bn++)
+        {
+            while (power.Boosting && !power.dead)
+            {
+                int s0 = power.stumbles;
+                var due = power.markers.Where(m => !m.used && m.IsHazard && m.at <= power.distance + power.Speed / 60 + .52f).ToList();
+                power.Tick(1f / 60);
+                boostedHits += power.stumbles - s0;
+                foreach (var m in due) if (m.used && Math.Abs(power.x - m.Lane) <= .475f && !(m.type == Token.Log && power.Rise > .32f) && !(m.type == Token.Arch && power.crouch > 0)) clipped++;
+            }
+            Require(!power.dead && power.protection > 0, $"boost {bn} leaves grace");
+            power.power = 1;
+            Require(power.Boost() && !power.Boost() && power.power == 0, "boost spends the meter");
+        }
+        Require(clipped <= power.distance / 1000, $"autopilot ran through {clipped} hazards");
+        Require(boostedHits == 0 && power.boosts == 25 && !power.CanHeadStart && power.distance > 2500, $"25 boosts untouched to {power.distance:0} m");
+        var fill = Hit(Token.Paw); fill.markers.Clear();
+        for (int i = 0; i < Trail.PowerCoins / 2; i++) fill.markers.Add(new Marker(Token.Paw, 0, 1.1f, 0, 2));
+        fill.Tick(.07f);
+        Require(fill.PowerReady && fill.paws == Trail.PowerCoins + 5 * (Trail.PowerCoins / 20), "red coins pay 2 and fill the meter");
+        var tiers = new Trail(3); tiers.Configure(2, new int[3]); tiers.StartAt(0);
+        var values = new System.Collections.Generic.HashSet<int>();
+        while (tiers.distance < 1500) { foreach (var m in tiers.markers) if (m.type == Token.Paw) values.Add(m.value); tiers.markers.Clear(); tiers.power = 1; tiers.Boost(); tiers.Tick(.05f); }
+        Require(values.SetEquals(new[] { 1, 2, 3 }), "gold, red and blue coins appear");
+        Console.WriteLine($"Boost: head start + 25 boosts to {power.distance:0} m with no hits, {clipped} hazards clipped; red and blue coins appear.");
         Console.WriteLine($"Levels: {levelRuns} bot runs cleared; coin star asks {coinShare:P0} of placed coins; hazards per 100 m L1 {hazardsEarly / 12:0.0}, L10 {hazardsLate / 12:0.0}.");
         Console.WriteLine(
             "Gameplay PASS: pickups, shield, lane limits, stumble and fire, bends, tilt, leap, slide, 150000 simulation steps.");

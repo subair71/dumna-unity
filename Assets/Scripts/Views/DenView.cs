@@ -26,10 +26,11 @@ public sealed partial class DumnaGame
                 else if (page == 2) Skill(i, a);
                 else if (Coat(i, a)) return;
             }
-            Text(page == 0 ? (book.Multiplier < 30 ? "Finish all three for multiplier x" + (book.Multiplier + 1) : "Top multiplier reached") :
+            if (page == 2) HeadStart(y + 420);
+            else Text(page == 0 ? (book.Multiplier < 30 ? "Finish all three for multiplier x" + (book.Multiplier + 1) : "Top multiplier reached") :
                  page == 1 ? "Paid at run end   /   Resets 00:00 UTC" : page == 2 ? "Each upgrade adds two seconds." : "Each tiger brings its own perk.",
                  20, y + 422, 350, 24, 12, mint);
-            Text("LIFETIME   " + book.metres + " m     /     BEST CHAIN   " + book.bestChain, 20, y + 448, 350, 25, 13, Color.white);
+            if (page != 2) Text("LIFETIME   " + book.metres + " m     /     BEST CHAIN   " + book.bestChain, 20, y + 448, 350, 25, 13, Color.white);
             if (Btn("BACK TO TRAIL", 31, y + 483, 327, 49, true)) game.HomeMenu();
         }
         void Mission(int i, float a)
@@ -50,6 +51,18 @@ public sealed partial class DumnaGame
             Text(value + " / " + goal, 43, a + 33, 304, 20, 13, mint, TextAnchor.MiddleLeft);
             Panel(43, a + 60, 304, 6, new Color(.15f, .26f, .23f));
             if (value > 0) Panel(43, a + 60, 304f * value / goal, 6, done ? mint : honey);
+        }
+        // A Temple Run 2 style consumable: nine seconds of Boost at the start of a run.
+        void HeadStart(float a)
+        {
+            ui.Inset(30, a, 330, 56);
+            Text("Head Start   x" + book.headStarts, 42, a + 3, 170, 27, 16, Color.white, TextAnchor.MiddleLeft);
+            Text("Double tap at the start", 42, a + 29, 170, 21, 12, mint, TextAnchor.MiddleLeft);
+            bool full = book.headStarts >= Journal.HeadStartMax;
+            if (Btn(full ? "FULL" : Journal.HeadStartPrice + " COINS", 215, a + 5, 131, 46, !full && purse >= Journal.HeadStartPrice) && book.BuyHeadStart())
+            {
+                book.Save(); game.LogEvent("head_start_buy", book.headStarts);
+            }
         }
         void Skill(int i, float a)
         {

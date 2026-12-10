@@ -212,9 +212,9 @@ public sealed partial class DumnaGame
             "Swipe left or right to steer", "Dodge rocks and fallen trees.",
             "Swipe up to jump", "Clear logs and fallen trees.",
             "Swipe down to duck", "Pass under branches or dive from a jump.",
-            "Follow the gold trail", "Every 10 coins in a row adds 5 coins.",
+            "Follow the gold trail", "Red coins pay 2, blue pay 3. Ten in a row adds 5.",
             "Look for power-ups", "Green shields, red magnets and purple 2x.",
-            "Spend coins in the Den", "Save 25 for one continue per run."
+            "Double tap to boost", "Coins fill the meter. Head Starts are in the Den."
         };
         public GuideView(DumnaGame g) : base(g) { }
         public override void Draw(float H)
