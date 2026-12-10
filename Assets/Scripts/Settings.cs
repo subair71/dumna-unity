@@ -15,7 +15,15 @@ sealed class Settings
         pace = Clamp(PlayerPrefs.GetInt("pace", 1), 0, 2);
         fps = Clamp(PlayerPrefs.GetInt("fps", PlayerPrefs.GetInt("lowPower") == 1 ? 0 : 3), 0, 3);
         quality = Clamp(PlayerPrefs.GetInt("quality", SystemInfo.systemMemorySize >= 5000 ? 3 : 1), 0, 3);
-        challenge = Clamp(PlayerPrefs.GetInt("challenge"), 0, 2);
+        // LEVELS is the default mode. Installs from before this change are moved to it once,
+        // after which the player's own choice is kept.
+        if (PlayerPrefs.GetInt("levelsDefault") != 1)
+        {
+            PlayerPrefs.SetInt("challenge", 1);
+            PlayerPrefs.SetInt("levelsDefault", 1);
+            PlayerPrefs.Save();
+        }
+        challenge = Clamp(PlayerPrefs.GetInt("challenge", 1), 0, 2);
         haptics = PlayerPrefs.GetInt("haptic", 1) == 1;
         hints = PlayerPrefs.GetInt("hints", 1) == 1;
         sound = PlayerPrefs.GetInt("effects", 1) == 1;
