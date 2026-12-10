@@ -14,6 +14,8 @@ Billing uses two non-consumable Play products, dumna_remove_ads and dumna_starte
 
 ## Test checklist on a phone
 
+- Filmed tiger: run, leap a log, duck an arch, change lanes, take bends, crash (the fall should finish behind the rescue screen), continue, swim the ford (3D tiger), ride the cart and zip line. Check the paws sit on the trail, the shadow, dusk and rain tint, and Settings > Real tiger / 3D tiger. Watch for animals crossing beside the trail and for sun shafts on MEDIUM and above.
+
 - Update from 0.5. Start Adventure and finish 800 m, then finish the timed run. Try the 100–140 m water section from both side lanes and the bridge in the centre. Inspect replay after a collision. Replay reconstructs recent runner poses and nearby obstacles, without replaying rewards or every pickup.
 - Camp includes UTC daily rewards, a Monday week reset, level chests, badges and a local demo store. Purchases have no billing. Check voluntary Google test ads on returning to Home after cooldown. Check buzz, steady camera, all four quality levels and FPS targets including automatic downshift.
 - Sync is optional. Server/camp.py is a local test backend. Run python -B Server/check.py, then python Server/camp.py on the host. For remote testing configure HTTPS with request limits, timeouts and rate limiting on a reverse proxy to localhost port 8620. Use only a trusted host. Keep the private key secret. Save uploads progress and an anonymous best score. Loading requires explicit replacement. Keys in this testing build use local preferences. Add platform secure storage, account recovery, authenticated anti-cheat, abuse protection and deletion controls before public deployment. The diagnostic action shares a count of managed errors only.

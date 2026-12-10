@@ -44,9 +44,22 @@ public sealed class Bengal
     {
         foreach(var m in pigment)if(m)UnityEngine.Object.Destroy(m);
     }
+    readonly System.Collections.Generic.List<Renderer> skins=new System.Collections.Generic.List<Renderer>();
+    bool fur=true, shown=true;
     public bool Fur
     {
-        set => coat.enabled = value;
+        set { fur = value; coat.enabled = fur && shown; }
+    }
+    // Hidden while the filmed tiger stands in; the rig keeps posing so paw prints and rides still follow it.
+    public bool Visible
+    {
+        set
+        {
+            if (value == shown) return;
+            shown = value;
+            foreach (var r in skins) r.enabled = value;
+            coat.enabled = fur && shown;
+        }
     }
     static Vector3 V(BinaryReader b) => new Vector3(b.ReadSingle(), b.ReadSingle(), b.ReadSingle());
     public Bengal()
@@ -105,6 +118,7 @@ public sealed class Bengal
                     if (slot == 1) mesh.RecalculateTangents();
                 }
                 var r = new GameObject(mesh.name).AddComponent<SkinnedMeshRenderer>();
+                skins.Add(r);
                 r.transform.SetParent(body, false);
                 if(slot!=3){
                     Expression(mesh,pos,slot);
