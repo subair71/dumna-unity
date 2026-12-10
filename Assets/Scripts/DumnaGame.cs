@@ -26,6 +26,9 @@ public sealed partial class DumnaGame : MonoBehaviour
     readonly AdBreaks ads = new AdBreaks();
     Camera eye;
     Bengal cat;
+    PhotoTiger filmed;
+    Herds herds;
+    Sunbeams beams;
     Trail trail;
     Forest forest;
     Pickups tokens;
@@ -66,6 +69,9 @@ public sealed partial class DumnaGame : MonoBehaviour
         fire = new Wildfire();
         cat = new Bengal();
         cat.SetCoat(book.outfit);
+        filmed = new PhotoTiger();
+        herds = new Herds();
+        beams = new Sunbeams();
         forest = new Forest();
         tokens = new Pickups();
         clouds = new Monsoon();
@@ -96,6 +102,8 @@ public sealed partial class DumnaGame : MonoBehaviour
         StopSync(); StopServices(); ReleasePulse();
         if (views != null) foreach (var v in views) v.Dispose();
         cat?.Dispose();
+        filmed?.Dispose();
+        herds?.Dispose();
         fire?.Dispose();
         ads.Dispose();
         clouds?.Restore();
@@ -127,7 +135,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         trail.challenge = prefs.challenge;
         trail.level = book.levelPick;
         trail.StartAt(selected);
-        unlocked = 0; written = 0; wildlife.Reset();
+        unlocked = 0; written = 0; wildlife.Reset(); herds?.Reset();
         dailyBonus = 0;
         streak = 0;
         record = false;
@@ -234,8 +242,8 @@ public sealed partial class DumnaGame : MonoBehaviour
             tick += Time.deltaTime;
             picked = false;
         }
-        // Let an impact shake settle behind the rescue and result screens.
-        else if (shake <= 0)
+        // Let an impact shake settle, and the filmed fall finish, behind the rescue and result screens.
+        else if (shake <= 0 && !filmed.Animating)
             return;
         RenderFrame();
     }
@@ -311,7 +319,13 @@ public sealed partial class DumnaGame : MonoBehaviour
         tokens.Draw(trail);
         rides.Draw(trail, cat.root);
         FrameCamera(pos, rot, tilt);
+        // The filmed tiger faces this frame's camera, so it is placed after the camera moves.
+        bool real = prefs.photo && filmed.Draw(trail, pos, rot, eye, mode == Mode.Home, duck, bodyLean, tick, swim);
+        if (!prefs.photo) filmed.Visible = false;
+        cat.Visible = !real;
+        herds.Draw(trail, eye, tick, mode == Mode.Run || mode == Mode.Home, prefs.quality);
         clouds.Draw(d, tick, eye, ultra, prefs.weather);
+        beams.Draw(d, eye, prefs.weather ? clouds.Wet : 0, prefs.quality, trail.zone);
         cat.Weather(Max(clouds.Wet, swim));
         fire.Draw(trail, Forest.Point(d - 1.5f - trail.chase * .5f, 0) + Vector3.up * 1.2f, mode == Mode.Run || mode == Mode.Rescue, prefs.sound, tick);
         wildlife.Draw(trail, cat, tick, mode == Mode.Run, prefs.quality >= 1);

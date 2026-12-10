@@ -17,6 +17,8 @@ public sealed partial class Forest
     public static Quaternion Heading(float z) => Quaternion.LookRotation(Line(z + .12f) - Line(z - .12f),
                                                                          Vector3.up);
     public static Vector3 Point(float z, float x) => Line(z) + Heading(z) * Vector3.right * x;
+    // Forest floor beside the trail, following the rising banks. x is metres right of the centreline.
+    public static Vector3 ForestFloor(float z, float x) => Point(z, x) + Vector3.up * Segment.BankHeight(z, x < 0 ? -1 : 1, Abs(x));
     public Forest()
     {
         for (int i = 0; i < Count; i++)
@@ -170,7 +172,7 @@ public sealed partial class Forest
             2.52f + .14f * Sin(z * .31f + side) + .07f * Sin(z * .77f - side);
         static float VergeWidth(float z, int side) =>
             .47f + .15f * Sin(z * .54f - side) + .08f * Cos(z * 1.13f + side);
-        static float BankHeight(float z, int side, float x)
+        internal static float BankHeight(float z, int side, float x)
         {
             float fromPath = x - WornWidth(z, side);
             float width = VergeWidth(z, side);

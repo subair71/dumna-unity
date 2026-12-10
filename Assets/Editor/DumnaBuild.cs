@@ -12,6 +12,18 @@ public class WildTextures : AssetPostprocessor
 {
     void OnPreprocessTexture()
     {
+        if (assetPath.StartsWith("Assets/Resources/Photo/"))
+        {
+            // Flipbook atlases from filmed animals: keep edges clean and the full 2048 page.
+            var p = (TextureImporter)assetImporter;
+            p.alphaIsTransparency = true;
+            p.mipmapEnabled = true;
+            p.wrapMode = TextureWrapMode.Clamp;
+            p.maxTextureSize = 2048;
+            p.anisoLevel = 2;
+            p.textureCompression = TextureImporterCompression.CompressedHQ;
+            return;
+        }
         if (!assetPath.StartsWith("Assets/Resources/Wild/"))
             return;
         var t = (TextureImporter)assetImporter;
@@ -29,6 +41,9 @@ public static class DumnaBuild
     const string Art = "Assets/Resources/Art/";
     const string Scene = "Assets/Scenes/Shola.unity";
     const string Pipeline = "Assets/SholaPipeline.asset";
+    // Bump when Prepare creates new materials so existing projects rebuild them on open.
+    const string Version = "Shola 02";
+    static bool Prepared => File.Exists(Art + "Ready.txt") && File.ReadAllText(Art + "Ready.txt").Trim() == Version && File.Exists(Pipeline);
     static DumnaBuild()
     {
         if (!Application.isBatchMode)
@@ -38,7 +53,7 @@ public static class DumnaBuild
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode || EditorApplication.isCompiling)
             return;
-        if (!File.Exists(Art + "Ready.txt") || !File.Exists(Pipeline))
+        if (!Prepared)
             Prepare();
         var open = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
         if (!open.isDirty && string.IsNullOrEmpty(open.path))
@@ -214,15 +229,21 @@ public static class DumnaBuild
         var rain = M("Rain", "Universal Render Pipeline/Unlit");
         rain.SetFloat("_Cull", 0);
         rain.SetColor("_BaseColor", new Color(.72f, .82f, .85f));
+        // Filmed animals and the sun shafts through the canopy.
+        var photo = M("Photo", "Dumna/Photo");
+        photo.enableInstancing = false;
+        photo.renderQueue = 3000;
+        var shafts = M("Shafts", "Dumna/Shafts");
+        shafts.renderQueue = 3050;
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
         AssetDatabase.SaveAssets();
-        File.WriteAllText(Art + "Ready.txt", "Shola 01");
+        File.WriteAllText(Art + "Ready.txt", Version);
         AssetDatabase.Refresh();
     }
     [MenuItem("Dumna/Open forest scene")]
     public static void OpenForest()
     {
-        if (!File.Exists(Art + "Ready.txt") || !File.Exists(Pipeline))
+        if (!Prepared)
             Prepare();
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().path != Scene &&
             EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
