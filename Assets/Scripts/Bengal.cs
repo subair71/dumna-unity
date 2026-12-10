@@ -44,22 +44,9 @@ public sealed class Bengal
     {
         foreach(var m in pigment)if(m)UnityEngine.Object.Destroy(m);
     }
-    readonly System.Collections.Generic.List<Renderer> skins=new System.Collections.Generic.List<Renderer>();
-    bool fur=true, shown=true;
     public bool Fur
     {
-        set { fur = value; coat.enabled = fur && shown; }
-    }
-    // Hidden while the filmed tiger stands in; the rig keeps posing so paw prints and rides still follow it.
-    public bool Visible
-    {
-        set
-        {
-            if (value == shown) return;
-            shown = value;
-            foreach (var r in skins) r.enabled = value;
-            coat.enabled = fur && shown;
-        }
+        set => coat.enabled = value;
     }
     static Vector3 V(BinaryReader b) => new Vector3(b.ReadSingle(), b.ReadSingle(), b.ReadSingle());
     public Bengal()
@@ -118,7 +105,6 @@ public sealed class Bengal
                     if (slot == 1) mesh.RecalculateTangents();
                 }
                 var r = new GameObject(mesh.name).AddComponent<SkinnedMeshRenderer>();
-                skins.Add(r);
                 r.transform.SetParent(body, false);
                 if(slot!=3){
                     Expression(mesh,pos,slot);
@@ -156,18 +142,30 @@ public sealed class Bengal
         }
         Resources.UnloadAsset(data);
     }
+    // Secondary motion state: tail springs, gaze, effort.
+    readonly float[] tailYaw = new float[4], tailYawV = new float[4], tailPitch = new float[4], tailPitchV = new float[4];
+    float last = -1, leanBefore, pressBefore, effort, gasp, lookYaw, lookPitch, lookYawV, lookPitchV, gazeYaw, gazePitch, nextGaze;
+    static float Pitch(Quaternion q) { float z = q.eulerAngles.z; return z > 180 ? z - 360 : z; }
     public void Pose(Trail run, float slide, float lean, float idle, float time, float swim)
     {
         float cycles = run.cycles, rise = run.Rise, impact = run.impact;
+        float dt = last < 0 ? 0 : Mathf.Clamp(time - last, 0, .05f);
+        if (time < last) dt = 0;
+        last = time;
+        float pace = Mathf.InverseLerp(8, 24, run.Speed) * (1 - idle);
+        // Effort builds while sprinting and fades slowly, so the tiger keeps panting after a fast stretch.
+        effort = Mathf.MoveTowards(effort, pace, dt * (pace > effort ? .22f : .07f));
+        gasp += dt * (2.45f + 5.2f * effort);
         float t = Mathf.Repeat(cycles, 2) * frames * .5f;
         int f = (int)t % frames, g = (f + 1) % frames;
         t -= Mathf.Floor(t);
         float Y(int a) => Mathf.Lerp(lift[a, f], lift[a, g], t);
         Quaternion Q(int a, int j) => Quaternion.Slerp(clips[a, f, j], clips[a, g, j], t);
         float blink=Mathf.SmoothStep(0,1,1-Mathf.Abs(Mathf.Repeat(time+1.37f,4.83f)-2.415f)/.105f);
-        float listen=Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*2.34f)),14)*(.48f+.52f*idle);
+        // Ears flick while resting and pin back as the run gets fast.
+        float listen=Mathf.Max(Mathf.Pow(Mathf.Max(0,Mathf.Sin(time*2.34f)),14)*(.48f+.52f*idle), .7f*pace);
         foreach(var skin in face){skin.SetBlendShapeWeight(0,100*blink);skin.SetBlendShapeWeight(1,100*listen);}
-        float breath = (idle+.28f)*Mathf.Sin(time * 2.45f);
+        float breath = (idle+.28f+.55f*effort)*Mathf.Sin(gasp);
         float action = Mathf.Max(rise,slide);
         // Load the legs over the first few frames of contact, then release into the next stride.
         float compression = Mathf.Lerp(impact, Mathf.Sin(Mathf.PI * impact), .82f);
@@ -220,10 +218,50 @@ public sealed class Bengal
             bone[3].localPosition+=Vector3.up*.16f*swim;
             bone[3].localRotation*=Quaternion.Euler(0,0,16*swim);
         }
-        bone[3].localRotation *= Quaternion.Euler(lean*3,lean*8+idle*7*Mathf.Sin(time*.83f),breath*1.65f+compression*2-idle*8);
-        bone[2].localRotation *= Quaternion.Euler(0,lean*3,breath*1.2f-compression*4);
-        for(int i=4;i<8;i++)
-            bone[i].localRotation*=Quaternion.Euler(0,-lean*(i-2)*2.75f+idle*7*Mathf.Sin(time*1.9f-i*.5f),compression*3);
+        // Head stabilisation: a running cat holds its eyes level while the back pitches through the stride.
+        float steady = .62f * (1 - idle) * (1 - swim) * (1 - .75f * rise) * (1 - .5f * slide);
+        float sway = Pitch(bone[0].localRotation) + Pitch(bone[2].localRotation);
+        // Gaze: into a lane change before the body follows, and around the forest when standing.
+        if (idle > .5f && time >= nextGaze)
+        {
+            float h = Mathf.Sin(time * 12.9898f) * 43758.5453f; h -= Mathf.Floor(h);
+            float k = Mathf.Sin(time * 78.233f) * 12345.678f; k -= Mathf.Floor(k);
+            gazeYaw = (h * 2 - 1) * 34; gazePitch = (k * 2 - 1) * 7;
+            nextGaze = time + 1.4f + 2.6f * k;
+        }
+        float wantYaw = Mathf.Lerp(Mathf.Clamp(run.velocity * 1.7f, -16, 16), gazeYaw, idle);
+        float wantPitch = Mathf.Lerp(-7 * pace, gazePitch, idle);
+        if (dt > 0)
+        {
+            lookYaw = Mathf.SmoothDamp(lookYaw, wantYaw, ref lookYawV, idle > .5f ? .22f : .12f, Mathf.Infinity, dt);
+            lookPitch = Mathf.SmoothDamp(lookPitch, wantPitch, ref lookPitchV, .2f, Mathf.Infinity, dt);
+        }
+        // Spine bends into the turn: chest leads, hips trail the other way. Idle weight shifts side to side.
+        bone[0].localRotation *= Quaternion.Euler(idle * 2.2f * Mathf.Sin(time * .61f), 0, 0);
+        bone[1].localRotation *= Quaternion.Euler(0, -lean * 4.5f, 0);
+        bone[3].localRotation *= Quaternion.Euler(lean*3,lean*8+lookYaw+idle*4*Mathf.Sin(time*.83f),breath*1.65f+compression*2-idle*8-sway*steady+lookPitch);
+        bone[2].localRotation *= Quaternion.Euler(0,lean*6+.25f*lookYaw,breath*1.2f-compression*4-2.5f*pace);
+        // Tail: a chain of damped springs. Turns swing it out the other way for balance, landings whip it,
+        // and it lifts as a counterweight through a leap (positive pitch lowers the tail).
+        float leanRate = dt > 0 ? (lean - leanBefore) / dt : 0;
+        float pressRate = dt > 0 ? (compression - pressBefore) / dt : 0;
+        leanBefore = lean; pressBefore = compression;
+        int steps = Mathf.CeilToInt(dt / .008f);
+        float h2 = steps > 0 ? dt / steps : 0;
+        for (int n = 0; n < steps; n++)
+            for (int i = 0; i < 4; i++)
+            {
+                float follow = i > 0 ? .5f : 0;
+                float yawGoal = -lean * (i + 2) * 2.75f + idle * 9 * Mathf.Sin(time * 1.9f - i * .55f) + follow * tailYaw[Mathf.Max(0, i - 1)];
+                float pitchGoal = compression * 3 - 13 * rise * (i < 2 ? 1 : .5f) + 5 * slide + 3 * effort + follow * tailPitch[Mathf.Max(0, i - 1)];
+                float stiff = 120 - 22 * i, damp = 2 * .42f * Mathf.Sqrt(stiff);
+                tailYawV[i] += h2 * (stiff * (yawGoal - tailYaw[i]) - damp * tailYawV[i] - 150 * leanRate);
+                tailPitchV[i] += h2 * (stiff * (pitchGoal - tailPitch[i]) - damp * tailPitchV[i] - 55 * pressRate * (i + 1) * .5f);
+                tailYaw[i] = Mathf.Clamp(tailYaw[i] + h2 * tailYawV[i], -40, 40);
+                tailPitch[i] = Mathf.Clamp(tailPitch[i] + h2 * tailPitchV[i], -30, 35);
+            }
+        for (int i = 0; i < 4; i++)
+            bone[4 + i].localRotation *= Quaternion.Euler(0, tailYaw[i], tailPitch[i]);
     }
 }
 }
