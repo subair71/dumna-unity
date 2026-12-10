@@ -42,7 +42,8 @@ public sealed partial class DumnaGame
             if (game.record && !prefs.steady) Confetti(H, age, y, y + 504);
             ui.Glass(20, y, 350, 504);
             if (game.record) ui.Icon(IconArt.Id.Trophy, 167, y - 34, 56, honey);
-            string title = trail.won ? "COMPLETE" : game.record ? "NEW BEST" : "TRAIL ENDED";
+            bool level = prefs.challenge == 1;
+            string title = trail.won ? (level ? "LEVEL " + trail.level + " CLEAR" : "COMPLETE") : game.record ? "NEW BEST" : "TRAIL ENDED";
             ui.Shadowed(title, 20, y + 18, 350, 52, 34, honey);
             ui.Text(RoundToInt(game.Metres * grow) + " m", 20, y + 62, 350, 58, 48, Color.white, TextAnchor.MiddleCenter, true);
             int coins = trail.paws * (game.doubled ? 2 : 1);
@@ -52,10 +53,12 @@ public sealed partial class DumnaGame
             ui.Coins(RoundToInt(coins * grow), 50, y + 148, 31, 21, honey);
             ui.Text("SCORE", 204, y + 128, 134, 19, 13, mint, TextAnchor.MiddleLeft);
             ui.Text(RoundToInt(trail.Score * grow).ToString("N0"), 204, y + 148, 134, 31, 22, Color.white, TextAnchor.MiddleLeft, true);
-            ui.Text(trail.won ? (prefs.challenge == 1 ? "800 m   /   +60 coins" : "60 seconds   /   +20 coins") : game.CrashTip(),
+            if (trail.won && level) LevelStars(y + 186, age);
+            else ui.Text(trail.won ? "60 seconds   /   +20 coins" : game.CrashTip(),
                     30, y + 183, 330, 42, 14, Color.white);
             Missions(y + 228, age);
-            if (ui.Action(IconArt.Id.Play, "RUN AGAIN", 38, y + 345, 314, 56)) game.StartRun();
+            string again = !level ? "RUN AGAIN" : book.levelPick > trail.level ? "NEXT LEVEL" : trail.won ? "PLAY AGAIN" : "TRY AGAIN";
+            if (ui.Action(IconArt.Id.Play, again, 38, y + 345, 314, 56)) game.StartRun();
             float row = y + 418;
             if (trail.dead && game.written >= 2)
             {
@@ -68,6 +71,21 @@ public sealed partial class DumnaGame
             }
             else ui.Text(game.doubled ? "DOUBLED" : "BEST " + game.best + " m", 125, row, 140, 46, 15, honey, TextAnchor.MiddleCenter, true);
             if (ui.IconBtn(IconArt.Id.Home, 282, row, 46, Color.white, "HOME")) game.HomeMenu();
+        }
+        // Three stars pop in one after another: finish, coin target, no stumbles.
+        void LevelStars(float y, float age)
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                bool lit = i < trail.Stars;
+                float pop = prefs.steady ? 1 : SmoothStep(0, 1, (age - .35f - i * .22f) / .25f);
+                float size = 30 * (lit ? .6f + .4f * pop + .15f * Sin(pop * PI) : 1);
+                ui.Icon(IconArt.Id.Star, 52 + i * 34 + (30 - size) / 2, y + (30 - size) / 2, size, lit ? honey : new Color(1, 1, 1, .2f));
+            }
+            string why = !trail.CoinStar ? "Collect " + Trail.CoinTarget(trail.level) + " coins for a star" :
+                         !trail.CleanStar ? "Finish without stumbling for a star" :
+                         book.levelOpened ? "Level " + (trail.level + 1) + " unlocked" : "+" + Trail.LevelReward(trail.level) + " coins";
+            ui.Text(why, 160, y - 4, 190, 38, 13, book.levelOpened && trail.Stars == 3 ? mint : Color.white, TextAnchor.MiddleLeft);
         }
         // Mission set progress; a finished set celebrates the new multiplier instead.
         void Missions(float y, float age)

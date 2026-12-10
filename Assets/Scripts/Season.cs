@@ -7,7 +7,7 @@ public sealed partial class Journal
     public int gift, consecutive, week, weekly, medals, boxes, adventures, trials, nearCount, bestTrial;
     public bool weeklyPaid, starter, adFree;
     public int Level=>1+metres/500;
-    public static readonly string[] Badges={"First 100 m","Chain of 20","Close call","River swimmer","800 m adventure","Clock finisher"};
+    public static readonly string[] Badges={"First 100 m","Chain of 20","Close call","River swimmer","First level cleared","Clock finisher"};
     public int daily=>10+5*(gift==day?Max(0,consecutive-1):gift+1==day?consecutive%7:0);
     public void Week(int today){
         int current=(today+2)/7;

@@ -161,6 +161,41 @@ class Checks
             }
         Require(botTurns > 300 && botLeaps > 150 && botDucks > 100, "bot met turns, logs and arches");
         Console.WriteLine($"Bot: 36 runs x 2400 m, {botTurns} bends, {botLeaps} logs, {botDucks} arches, {botBrushes} close calls, no stumbles.");
+        // Levels: each one is finishable, ends exactly at its goal, pays once, and later levels are denser.
+        Require(Trail.LevelGoal(1) == 600 && Trail.LevelGoal(2) == 800 && Trail.LevelGoal(10) == 2400 && Trail.LevelGoal(99) == 2400, "level goals");
+        Require(Trail.LevelFloor(1) == 0 && Trail.LevelFloor(4) == 1 && Trail.LevelFloor(10) == 3, "level floors");
+        double coinShare = 0, hazardsEarly = 0, hazardsLate = 0;
+        int levelRuns = 0;
+        foreach (int lv in new[] { 1, 2, 4, 7, 10, 30 })
+            foreach (int speed in new[] { 0, 1, 2 })
+                for (int seed = 0; seed < 4; seed++)
+                {
+                    var run = new Trail(500 + seed);
+                    run.Configure(speed, new int[3]);
+                    run.challenge = 1; run.level = lv;
+                    run.StartAt(seed % 4);
+                    var seen = new System.Collections.Generic.HashSet<Marker>();
+                    int steps = 0, hazards = 0;
+                    while (!run.won && !run.dead && steps++ < 60 * 400)
+                    {
+                        foreach (var m in run.markers) if (seen.Add(m) && m.IsHazard) hazards++;
+                        Bot(run);
+                        run.Tick(1f / 60);
+                    }
+                    int coins = seen.Count(m => m.type == Token.Paw);
+                    Require(run.won && !run.dead && run.stumbles == 0, $"bot clears level {lv} pace {speed} seed {seed}");
+                    Require(run.Score >= 0 && Math.Abs(run.distance - (seed % 4) * 200 - Trail.LevelGoal(lv)) < .01f, $"level {lv} ends at goal");
+                    int paws = run.paws; run.Tick(1f / 60);
+                    Require(run.paws == paws && run.Stars >= 2 && run.CleanStar, $"level {lv} pays once, clean star");
+                    coinShare += (double)Trail.CoinTarget(lv) / coins;
+                    if (lv == 1) hazardsEarly += hazards * 100.0 / Trail.LevelGoal(lv);
+                    if (lv == 10) hazardsLate += hazards * 100.0 / Trail.LevelGoal(lv);
+                    levelRuns++;
+                }
+        coinShare /= levelRuns;
+        Require(coinShare > .35 && coinShare < .65, $"coin star target is {coinShare:P0} of placed coins");
+        Require(hazardsLate > hazardsEarly * 1.15, $"level 10 denser than level 1 ({hazardsLate / 12:0.0} vs {hazardsEarly / 12:0.0} per 100 m)");
+        Console.WriteLine($"Levels: {levelRuns} bot runs cleared; coin star asks {coinShare:P0} of placed coins; hazards per 100 m L1 {hazardsEarly / 12:0.0}, L10 {hazardsLate / 12:0.0}.");
         Console.WriteLine(
             "Gameplay PASS: pickups, shield, lane limits, stumble and fire, bends, tilt, leap, slide, 150000 simulation steps.");
         string file = Path.GetFullPath(

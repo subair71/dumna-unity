@@ -121,7 +121,7 @@ public static class RaceChecks
             trip.Steer(1);
             for(int i=0;i<15000&&!trip.won;i++){trip.protection=2;trip.Tick(.01f);}
             Check(trip.won&&!trip.dead&&trip.riverTime>1,"challenge and crossing");
-            Check(mode==1?trip.distance==800:trip.elapsed>=60&&trip.elapsed<60.02f,"finish condition");
+            Check(mode==1?trip.distance==Trail.LevelGoal(trip.level):trip.elapsed>=60&&trip.elapsed<60.02f,"finish condition");
             int bank=trip.paws;trip.Tick(.1f);Check(trip.paws==bank,"single finish");
         }
         for(int i=-40;i<3200;i++){

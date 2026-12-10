@@ -107,7 +107,7 @@ namespace UnityEngine
     public static class SystemInfo { public static int systemMemorySize = 6000; }
     public static class Application { public static int targetFrameRate; public static bool isMobilePlatform; public static void OpenURL(string u) { } public delegate void LogCallback(string m, string s, LogType t); public static event LogCallback logMessageReceived; }
     public enum LogType { Error, Assert, Warning, Log, Exception }
-    public static class PlayerPrefs { public static int GetInt(string k, int d = 0) => d; public static void SetInt(string k, int v) { } public static string GetString(string k, string d = "") => d; public static void SetString(string k, string v) { } public static void Save() { } }
+    public static class PlayerPrefs { public static int GetInt(string k, int d = 0) => d; public static bool HasKey(string k) => false; public static void SetInt(string k, int v) { } public static string GetString(string k, string d = "") => d; public static void SetString(string k, string v) { } public static void Save() { } }
     public static class JsonUtility { public static string ToJson(object o) => ""; public static T FromJson<T>(string s) => default; }
     public static class Debug { public static void Log(object o) { } public static void LogWarning(object o) { } }
     public enum KeyCode { A, D, S, Space, Escape, LeftArrow, RightArrow, UpArrow, DownArrow }

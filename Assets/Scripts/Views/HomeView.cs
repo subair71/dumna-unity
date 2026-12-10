@@ -39,7 +39,7 @@ public sealed partial class DumnaGame
                 // A slow glow behind PLAY draws the eye to the one action that matters most.
                 float breathe = prefs.steady ? .5f : .5f + .5f * Sin(Time.unscaledTime * 2.4f);
                 ui.Glow(195, y + 172, 150 + 14 * breathe, new Color(1, .7f, .2f, .12f + .1f * breathe));
-                if (ui.Action(IconArt.Id.Play, "PLAY", 22, y + 146, 346, 54)) game.StartRun();
+                if (ui.Action(IconArt.Id.Play, prefs.challenge == 1 ? "PLAY LEVEL " + book.levelPick : "PLAY", 22, y + 146, 346, 54)) game.StartRun();
             }
             else
             {
@@ -49,9 +49,9 @@ public sealed partial class DumnaGame
                     book.Save(); game.LogEvent("map_unlock", area);
                 }
             }
-            ui.Text(!open ? "Reach this jungle in a run to unlock it free" :
-                    prefs.challenge == 0 ? "Swipe to steer, jump or duck" :
-                    prefs.challenge == 1 ? "Finish 800 m for 60 extra coins" : "Survive 60 seconds for 20 extra coins",
+            if (open && prefs.challenge == 1) LevelPicker(y + 196);
+            else ui.Text(!open ? "Reach this jungle in a run to unlock it free" :
+                    prefs.challenge == 0 ? "Swipe to steer, jump or duck" : "Survive 60 seconds for 20 extra coins",
                     20, y + 201, 350, 22, 13, white);
             if (!game.release && !game.ads.online && !book.adFree)
             {
@@ -83,6 +83,17 @@ public sealed partial class DumnaGame
             }
             ui.Unrotate();
             ui.Text("R I S E   O F   T H E   W I L D", 10, 146, 370, 22, 14, Color.white);
+        }
+        // Arrows step through the open levels; the row shows the goal, reward and best stars.
+        void LevelPicker(float y)
+        {
+            int n = book.levelPick;
+            bool back = n > 1, next = n < book.levelOpen;
+            if (ui.IconBtn(IconArt.Id.Back, 24, y, 34, back ? Color.white : new Color(1, 1, 1, .25f), null, false, false) && back) { book.PickLevel(-1); game.ResetTrail(); }
+            if (ui.IconBtn(IconArt.Id.Next, 332, y, 34, next ? Color.white : new Color(1, 1, 1, .25f), null, false, false) && next) { book.PickLevel(1); game.ResetTrail(); }
+            ui.Text(Trail.LevelGoal(n) + " m  /  +" + Trail.LevelReward(n) + " coins", 62, y + 4, 176, 26, 13, Color.white, TextAnchor.MiddleLeft);
+            for (int i = 0; i < 3; i++)
+                ui.Icon(IconArt.Id.Star, 240 + i * 28, y + 4, 26, i < book.levelStars[n] ? honey : new Color(1, 1, 1, .22f));
         }
         void JungleCard(float y, int area, bool open)
         {

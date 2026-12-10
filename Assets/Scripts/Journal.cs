@@ -41,7 +41,7 @@ namespace Dumna
             maps=(Get("maps")&15)|1;
             spinDay=Get("spinDay");spinSlot=Math.Min(7,Get("spinSlot"));
             referralTotal=Get("referralTotal");
-            Date(Today);LoadSeason();LoadMissions();
+            Date(Today);LoadSeason();LoadMissions();LoadLevels();
         }
         public void Save()
         {
@@ -53,7 +53,7 @@ namespace Dumna
                 Put("mission"+i,progress[i]);Put("skill"+i,levels[i]);Put("paceBest"+i,records[i]);
             }
             Put("maps",maps);Put("spinDay",spinDay);Put("spinSlot",spinSlot);Put("referralTotal",referralTotal);
-            SaveSeason();SaveMissions();PlayerPrefs.Save();
+            SaveSeason();SaveMissions();SaveLevels();PlayerPrefs.Save();
         }
         public int Cost(int i)=>40*(levels[i]+1);
         public bool Upgrade(int i)
@@ -92,6 +92,7 @@ namespace Dumna
             }
             wallet+=award;
             AdvanceMissions(r,distance);
+            AdvanceLevel(r);
             return award;
         }
     }

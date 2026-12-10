@@ -32,6 +32,13 @@ static class Preview{
     Shot("social",11,2);
     Shot("shop",8,2,()=>{Call("OpenCamp"); var c=typeof(DumnaGame).GetField("camp",F).GetValue(g); c.GetType().GetField("section").SetValue(c,2);});
     Shot("guide",7,2);
+    // LEVELS mode: picker on Home, level label in the HUD, stars on the result.
+    var prefs=(Settings)Get("prefs"); prefs.challenge=1; book.levelOpen=4; book.levelPick=3; book.levelStars[1]=3; book.levelStars[2]=2; book.levelStars[3]=1;
+    Call("ResetTrail");
+    Shot("home-levels",0,2);
+    Shot("run-level",1,.12f,()=>{var t=(Trail)Get("trail"); t.distance=420; t.paws=40; t.markers.Clear();});
+    Shot("result-level",3,1.6f,()=>{var t=(Trail)Get("trail"); t.won=true; t.distance=1000; t.collected=52; t.stumbles=0; t.paws=150; book.levelPick=4; book.levelOpen=4; book.levelOpened=true; Set("record",false); Set("dailyBonus",0);});
+    Shot("result-level-2star",3,1.6f,()=>{var t=(Trail)Get("trail"); t.won=true; t.distance=1000; t.collected=20; t.stumbles=0; t.paws=110; book.levelOpened=false;});
     foreach(var t in Record.Textures.Values){ if(t.pixels==null)continue; var b=new byte[t.width*t.height*4]; for(int i=0;i<t.pixels.Length;i++){var p=t.pixels[i];b[4*i]=p.r;b[4*i+1]=p.g;b[4*i+2]=p.b;b[4*i+3]=p.a;} File.WriteAllBytes($"out/tex{t.id}_{t.width}x{t.height}.raw",b);}
     Console.WriteLine("ok");
   }
