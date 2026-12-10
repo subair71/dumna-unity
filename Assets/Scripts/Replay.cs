@@ -6,7 +6,7 @@ public sealed partial class DumnaGame
 {
     struct Sample
     {
-        public float time,d,x,air,crouch,impact,cycles,lean,follow;
+        public float time,d,x,air,crouch,impact,cycles,lean,follow,tilt;
     }
     readonly Sample[] tape=new Sample[100];
     int written, cursor;
@@ -15,7 +15,7 @@ public sealed partial class DumnaGame
     void Remember(){
         if(written>0&&!trail.dead&&tick-tape[(written-1)%100].time<.015f)return;
         tape[written++%100]=new Sample{time=tick,d=trail.distance,x=trail.x,air=trail.air,
-            crouch=trail.crouch,impact=trail.impact,cycles=trail.cycles,lean=lean,follow=follow};
+            crouch=trail.crouch,impact=trail.impact,cycles=trail.cycles,lean=lean,follow=follow,tilt=trail.tilt};
     }
     void Replay(){
         cursor=Max(0,written-100);
@@ -38,6 +38,7 @@ public sealed partial class DumnaGame
         review.cycles=Lerp(a.cycles,b.cycles,w);review.impact=Lerp(a.impact,b.impact,w);
         review.air=Abs(a.air-b.air)>.5f?b.air:Lerp(a.air,b.air,w);
         review.crouch=Lerp(a.crouch,b.crouch,w);
+        review.tilt=Lerp(a.tilt,b.tilt,w);
         var actual=trail;float savedLean=lean,savedFollow=follow,savedTick=tick;
         trail=review;lean=Lerp(a.lean,b.lean,w);follow=Lerp(a.follow,b.follow,w);tick=playback;
         RenderFrame();

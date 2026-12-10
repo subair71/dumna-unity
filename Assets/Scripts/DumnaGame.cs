@@ -273,7 +273,11 @@ public sealed partial class DumnaGame : MonoBehaviour
         float swim = trail.Swim;
         var pos = Forest.Point(d, side) + Vector3.up * ((-.49f + .036f * Sin(tick * 8)) * swim);
         var rot = Forest.Heading(d);
-        float tilt = Vector3.SignedAngle(rot * Vector3.forward, Forest.Heading(d + 6) * Vector3.forward, Vector3.up);
+        var forward = rot * Vector3.forward;
+        var ahead = Forest.Heading(d + 6) * Vector3.forward;
+        forward.y = 0;
+        ahead.y = 0;
+        float tilt = Vector3.SignedAngle(forward, ahead, Vector3.up);
         float idle = 1 - SmoothStep(0, 1, opening * 5);
         float bodyLean = Clamp(lean + (1 - idle) * tilt * .036f, -1, 1);
         cat.root.SetPositionAndRotation(pos, rot * Quaternion.Euler(0, 0, -bodyLean * 5));
@@ -309,9 +313,10 @@ public sealed partial class DumnaGame : MonoBehaviour
         bool replay = mode == Mode.Replay;
         float shoulder = steady || replay ? 0 : 1 - SmoothStep(0, 1, opening);
         float pace = InverseLerp(8, 24, trail.RunSpeed);
-        float far = 4.25f + portraitOffset + .42f * pace - .38f * shoulder;
-        float camX = follow * 1.85f;
-        float side = Clamp(.77f * camX + (replay ? .65f : -.48f * shoulder), -2.3f, 2.3f);
+        float far = 4.65f + portraitOffset + .42f * pace - .38f * shoulder;
+        float trackedSide = Lerp(follow, trail.Reach, .72f) * 1.85f;
+        // Shift slightly outside each bend so hazards in the runner's lane stay visible.
+        float side = Clamp(.88f * trackedSide - .055f * bendAngle + (replay ? .65f : -.48f * shoulder), -2.3f, 2.3f);
         float clearance = 0;
         float d = trail.distance;
         foreach (var marker in trail.markers)
@@ -327,7 +332,13 @@ public sealed partial class DumnaGame : MonoBehaviour
 
         // Follow the centreline through bends. Faster paces show a little more of the path ahead.
         float lookAhead = 3.8f + 1.55f * pace;
-        eye.transform.LookAt(Forest.Point(d + lookAhead, .55f * camX) + Vector3.up * (.72f + .19f * trail.Rise));
+        var trailAim = Forest.Point(d + lookAhead, .55f * follow * 1.85f) + Vector3.up * (.72f + .19f * trail.Rise);
+        // Aim partway along the horizontal sightline through the tiger, keeping the route's pitch.
+        // This holds the outer lane in frame during quick swipes through a bend.
+        var eyePosition = eye.transform.position;
+        var subjectAim = eyePosition + (tigerPosition - eyePosition) * (1 + lookAhead / far);
+        subjectAim.y = trailAim.y;
+        eye.transform.LookAt(Vector3.Lerp(trailAim, subjectAim, .65f));
         if (!steady) eye.transform.Rotate(0, 0, -1.35f * lean - .06f * bendAngle);
         eye.fieldOfView = (replay ? 51 : 56) + (steady ? 0 : 4 * pace + 1.25f * trail.Rise - 1.5f * shoulder);
     }
