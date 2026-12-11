@@ -18,9 +18,10 @@ public sealed partial class Journal
     static readonly int[] Step = { 150, 15, 4, 4, 2, 1, 1, 600, 2500 };
     // Tiger coats double as characters with a perk each; index matches Names.
     public static readonly string[] Perks = {
-        "Shakes off stumbles 2 s sooner",
+        "Recovers from stumbles 2 s sooner",
         "Shields last 4 s longer",
-        "10-coin chains pay 10"
+        "10-coin chains pay 10",
+        "Magnet lasts 3 s longer"
     };
 
     // Three different kinds per set; offsets 0, 3, 6 never collide modulo 9.

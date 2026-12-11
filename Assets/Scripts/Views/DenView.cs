@@ -17,20 +17,24 @@ public sealed partial class DumnaGame
             Text(purse + " COINS     /     " + book.runs + " RUNS", 27, y + 55, 336, 23, 14, mint);
             for (int i = 0; i < 4; i++)
                 if (Btn(tabs[i], 30 + i * 83, y + 90, 79, 45, page == i)) page = i;
-            for (int i = 0; i < 3; i++)
+            // The tigers page lists four coats in shorter rows.
+            int rows = page == 3 ? Journal.Names.Length : 3;
+            float step = page == 3 ? 72 : 91;
+            for (int i = 0; i < rows; i++)
             {
-                float a = y + 150 + 91 * i;
-                ui.Inset(30, a, 330, 82);
+                float a = y + 150 + step * i;
+                ui.Inset(30, a, 330, step - 9);
                 if (page == 0) Mission(i, a);
                 else if (page == 1) Goal(i, a);
                 else if (page == 2) Skill(i, a);
                 else if (Coat(i, a)) return;
             }
             if (page == 2) HeadStart(y + 420);
+            else if (page == 3) Text("Each tiger brings its own perk.", 20, y + 448, 350, 25, 12, mint);
             else Text(page == 0 ? (book.Multiplier < 30 ? "Finish all three for multiplier x" + (book.Multiplier + 1) : "Top multiplier reached") :
                  page == 1 ? "Paid at run end   /   Resets 00:00 UTC" : page == 2 ? "Each upgrade adds two seconds." : "Each tiger brings its own perk.",
                  20, y + 422, 350, 24, 12, mint);
-            if (page != 2) Text("LIFETIME   " + book.metres + " m     /     BEST CHAIN   " + book.bestChain, 20, y + 448, 350, 25, 13, Color.white);
+            if (page < 2) Text("LIFETIME   " + book.metres + " m     /     BEST CHAIN   " + book.bestChain, 20, y + 448, 350, 25, 13, Color.white);
             if (Btn("BACK TO TRAIL", 31, y + 483, 327, 49, true)) game.HomeMenu();
         }
         void Mission(int i, float a)
@@ -75,12 +79,14 @@ public sealed partial class DumnaGame
         bool Coat(int i, float a)
         {
             bool own = (book.owned & (1 << i)) != 0;
-            Text(Journal.Names[i], 42, a + 4, 170, 30, 17, Color.white, TextAnchor.MiddleLeft);
-            Text(Journal.Perks[i], 42, a + 33, 172, 22, 13, mint, TextAnchor.MiddleLeft);
-            Panel(42, a + 60, 134, 9, i == 0 ? new Color(.86f, .36f, .08f) : i == 1 ? Color.white : honey);
-            for (int j = 0; j < 7; j++) Panel(51 + 19 * j, a + 60, 5, 9, dark);
+            Text(Journal.Names[i], 42, a + 1, 170, 28, 17, Color.white, TextAnchor.MiddleLeft);
+            Text(Journal.Perks[i], 42, a + 26, 172, 20, 12, mint, TextAnchor.MiddleLeft);
+            // Coat swatch: orange, white, gold or near-black, crossed by stripes.
+            var swatch = i == 0 ? new Color(.86f, .36f, .08f) : i == 1 ? Color.white : i == 2 ? honey : new Color(.12f, .11f, .1f);
+            Panel(42, a + 50, 134, 8, swatch);
+            for (int j = 0; j < 7; j++) Panel(51 + 19 * j, a + 50, 5, 8, i == 3 ? new Color(.2f, .19f, .17f) : dark);
             string label = i == book.outfit ? "WORN" : own ? "EQUIP" : Journal.Prices[i] + " COINS";
-            if (Btn(label, 215, a + 17, 131, 48, i != book.outfit && (own || purse >= Journal.Prices[i])) && i != book.outfit && book.Equip(i))
+            if (Btn(label, 215, a + 9, 131, 46, i != book.outfit && (own || purse >= Journal.Prices[i])) && i != book.outfit && book.Equip(i))
             {
                 game.cat.SetCoat(i); book.Save(); game.LogEvent("skin_equipped", i); game.HomeMenu();
                 return true;

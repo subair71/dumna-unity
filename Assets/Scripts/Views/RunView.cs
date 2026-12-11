@@ -52,6 +52,7 @@ public sealed partial class DumnaGame
             Banner(now);
             // Boost steers itself, so the steering cues stay hidden while it runs.
             if (!trail.Boosting && !Bend(H)) Hint(H);
+            Coach(H);
             Route(H);
         }
         void Header(float now)
@@ -177,6 +178,13 @@ public sealed partial class DumnaGame
                 float s = 1 + .3f * Max(0, 1 - (now - stumbleAt) / .18f);
                 ui.Shadowed("STUMBLE!", 70 - 30 * (s - 1), 168, 250 + 60 * (s - 1), 56, (int)(40 * s), Ui.Danger);
             }
+            else if (trail.Boss && game.Metres < 60)
+            {
+                // Boss level opening: the fire is already close behind.
+                ui.Glass(50, 160, 290, 64, 16);
+                ui.Shadowed("BOSS LEVEL", 50, 160, 290, 38, 28, new Color(1, .5f, .18f));
+                ui.Text("Outrun the wildfire", 50, 196, 290, 24, 14, Color.white);
+            }
             else if (fresh)
             {
                 ui.Glass(70, 168, 250, 50, 16);
@@ -268,9 +276,42 @@ public sealed partial class DumnaGame
             ui.Bar(120, y + 124, 150, 5, left, honey);
             return true;
         }
+        // First three runs: how to play, shown over the opening metres, and obstacle hints even if
+        // hints are switched off.
+        bool Learning => book.runs < 3;
+        void Coach(float H)
+        {
+            float d = game.Metres;
+            if (!Learning || d > 70 || game.resume > 0) return;
+            float before = ui.alpha;
+            ui.alpha = Min(before, Clamp01((70 - d) / 15));
+            float y = H * .42f;
+            ui.Glass(30, y, 330, 132, 20);
+            ui.Text("HOW TO PLAY", 30, y + 6, 330, 24, 14, mint);
+            string[] words = { "STEER", "JUMP", "DUCK" };
+            for (int i = 0; i < 3; i++)
+            {
+                float x = 52 + i * 104, bob = prefs.steady ? 0 : 5 * Sin(Time.unscaledTime * 6 + i);
+                if (i == 0)
+                {
+                    ui.Icon(IconArt.Id.Back, x - 4 + bob, y + 40, 34, honey);
+                    ui.Icon(IconArt.Id.Next, x + 26 - bob, y + 40, 34, honey);
+                }
+                else
+                {
+                    bool up = i == 1;
+                    ui.Rotate(up ? 0 : 180, new Vector2(x + 30, y + 57 + (up ? -bob : bob)));
+                    ui.Icon(IconArt.Id.Arrow, x + 13, y + 40 + (up ? -bob : bob), 34, honey);
+                    ui.Unrotate();
+                }
+                ui.Text(words[i], x - 10, y + 80, 80, 22, 15, Color.white, TextAnchor.MiddleCenter, true);
+                ui.Text(i == 0 ? "swipe sideways" : i == 1 ? "swipe up" : "swipe down", x - 14, y + 100, 88, 20, 12, mint);
+            }
+            ui.alpha = before;
+        }
         void Hint(float H)
         {
-            if (!prefs.hints) return;
+            if (!prefs.hints && !Learning) return;
             foreach (var m in trail.markers)
             {
                 if (m.used || !m.IsHazard || Abs(m.lane - trail.x) > .52f) continue;
@@ -307,7 +348,7 @@ public sealed partial class DumnaGame
             int challenge = prefs.challenge;
             int left = challenge == 2 ? CeilToInt(Max(0, 60 - trail.elapsed)) : challenge == 1 ? Max(0, Trail.LevelGoal(trail.level) - game.Metres) : -1;
             if (task.Stale(challenge * 10000 + left + trail.level * 100000))
-                task.text = challenge == 2 ? left + " SEC" : challenge == 1 ? "LEVEL " + trail.level + "  /  " + left + " m" : "";
+                task.text = challenge == 2 ? left + " SEC" : challenge == 1 ? (trail.Boss ? "BOSS " : "LEVEL ") + trail.level + "  /  " + left + " m" : "";
             if (task.text != "")
             {
                 float w = challenge == 1 ? 177 : 137;

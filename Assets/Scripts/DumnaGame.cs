@@ -8,7 +8,7 @@ public sealed partial class DumnaGame : MonoBehaviour
 {
     enum Mode
     {
-        Home, Run, Pause, Result, Settings, Den, Rescue, Guide, Camp, Replay, Spin, Social
+        Home, Run, Pause, Result, Settings, Den, Rescue, Guide, Camp, Replay, Spin, Social, Map
     }
     Mode mode, back, shown = (Mode)(-1);
     float shownAt;
@@ -81,7 +81,7 @@ public sealed partial class DumnaGame : MonoBehaviour
     {
         den = new DenView(this);
         camp = new CampView(this);
-        views = new View[(int)Mode.Social + 1];
+        views = new View[(int)Mode.Map + 1];
         views[(int)Mode.Home] = new HomeView(this);
         views[(int)Mode.Run] = new RunView(this);
         views[(int)Mode.Pause] = views[(int)Mode.Result] = new EndView(this);
@@ -93,6 +93,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         views[(int)Mode.Replay] = new ReplayView(this);
         views[(int)Mode.Spin] = new SpinView(this);
         views[(int)Mode.Social] = new SocialView(this);
+        views[(int)Mode.Map] = new MapView(this);
         adView = new AdView(this);
     }
     void OnDestroy()

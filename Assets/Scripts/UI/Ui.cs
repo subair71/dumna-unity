@@ -101,6 +101,14 @@ sealed class Ui
         return height;
     }
     public float Slide => slide;
+    // Raw pointer for screens that scroll: position in canvas units, held, and the press start.
+    public Vector2 Pointer => pointer;
+    public bool Down => down;
+    public bool Pressed => Input.GetMouseButtonDown(0);
+    public bool Released => released;
+    public Vector2 PressedAt => pressedAt;
+    // A drag that scrolled the screen is not a tap on whatever button it ended over.
+    public void CancelTap() { consumed = true; }
     // Converts a Camera.WorldToScreenPoint result into canvas units.
     public Vector2 FromScreen(Vector3 p) => new Vector2((p.x - left) / scale, (Screen.height - p.y - top) / scale - slide);
 

@@ -164,9 +164,11 @@ class Checks
         // Levels: each one is finishable, ends exactly at its goal, pays once, and later levels are denser.
         Require(Trail.LevelGoal(1) == 600 && Trail.LevelGoal(2) == 800 && Trail.LevelGoal(10) == 2400 && Trail.LevelGoal(99) == 2400, "level goals");
         Require(Trail.LevelFloor(1) == 0 && Trail.LevelFloor(4) == 1 && Trail.LevelFloor(10) == 3, "level floors");
+        Require(Trail.MaxLevel == 100 && Trail.BossLevel(10) && Trail.BossLevel(100) && !Trail.BossLevel(9) && !Trail.BossLevel(1), "boss levels every tenth");
+        Require(Trail.LevelReward(10) == 2 * Trail.LevelReward(11) && Trail.LevelReward(9) == 40 + 20 * 9, "boss reward doubled");
         double coinShare = 0, hazardsEarly = 0, hazardsLate = 0;
         int levelRuns = 0;
-        foreach (int lv in new[] { 1, 2, 4, 7, 10, 30 })
+        foreach (int lv in new[] { 1, 2, 4, 7, 10, 30, 100 })
             foreach (int speed in new[] { 0, 1, 2 })
                 for (int seed = 0; seed < 4; seed++)
                 {

@@ -8,8 +8,8 @@ namespace Dumna
     {
         public int wallet, runs, metres, longest, bestChain, pickups, saved, outfit, owned=1, day, mask;
         public int[] progress = new int[3], levels = new int[3], records = new int[3];
-        public static readonly string[] Names={"Bengal","White tiger","Golden tiger"};
-        public static readonly int[] Prices={0,120,220};
+        public static readonly string[] Names={"Bengal","White tiger","Golden tiger","Black panther"};
+        public static readonly int[] Prices={0,120,220,350};
         public static readonly string[] Skills={"Shield","Coin magnet","Double coins"};
         public static readonly string[] Pace={"RELAXED","CLASSIC","SPRINT"};
         public static readonly int[] Prize={20,25,30};
@@ -29,7 +29,7 @@ namespace Dumna
             wallet=Get("wallet");runs=Get("runs");metres=Get("metres");
             bestChain=Get("chain");pickups=Get("pickups");saved=Get("revives");
             day=Get("day");mask=Get("missionMask");owned=Get("owned")|1;
-            outfit=Math.Min(2,Get("outfit"));
+            outfit=Math.Min(Names.Length-1,Get("outfit"));
             if((owned&(1<<outfit))==0)outfit=0;
             for(int i=0;i<3;i++)
             {

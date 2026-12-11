@@ -81,10 +81,13 @@ public sealed partial class Journal
     public bool Valid(){
         if(spinSlot<0||spinSlot>7||spinDay>Today+1||maps<0||maps>15||referralTotal<0||referralTotal>100000)return false;
         if(wallet<0||wallet>100000000||metres<0||metres>1000000000||longest<0||longest>metres||
-           outfit<0||outfit>2||owned<1||owned>7||day>Today+1||gift>Today+1||boxes<0||boxes>1000000||
+           outfit<0||outfit>=Names.Length||owned<1||owned>=(1<<Names.Length)||day>Today+1||gift>Today+1||boxes<0||boxes>1000000||
            levels==null||levels.Length!=3||records==null||records.Length!=3||progress==null||progress.Length!=3)return false;
         if(missionSet<0||missionSet>10000||missionProgress==null||missionProgress.Length!=3)return false;
+        // Saves from the 30-level version carry 31 entries; widen them to the current level count.
+        if(levelStars!=null&&levelStars.Length>=31&&levelStars.Length<Trail.MaxLevel+1)System.Array.Resize(ref levelStars,Trail.MaxLevel+1);
         if(levelOpen<1||levelOpen>Trail.MaxLevel||levelPick<1||levelPick>levelOpen||levelStars==null||levelStars.Length!=Trail.MaxLevel+1)return false;
+        if(chests<0||chests>15)return false;
         foreach(int s in levelStars)if(s<0||s>3)return false;
         if(headStarts<0||headStarts>HeadStartMax)return false;
         for(int i=0;i<3;i++)if(missionProgress[i]<0||levels[i]<0||levels[i]>3||records[i]<0||records[i]>longest||progress[i]<0||progress[i]>500)return false;
