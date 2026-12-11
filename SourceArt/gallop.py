@@ -1,6 +1,7 @@
 """Run from project root with Python, NumPy and SciPy. Outputs the packed two-stride track."""
 import numpy as np,struct,sys
 sprint="--sprint" in sys.argv
+out_path=next((a.split('=',1)[1] for a in sys.argv if a.startswith('--out=')),None)
 
 root='Assets/Resources/Wild/'
 f=open(root+'Bengal.bytes','rb')
@@ -41,12 +42,14 @@ def sample(t):
  out=np.zeros((24,4));out[:,2]=np.array(rest)[:,2]
  def put(i,x,y,a):out[i,[0,1,3]]=x,y,a
  back=seq([.83,.794,.733,.756,.824,.798,.722,.768],t)
- flex=seq([-.09,.02,.145,.26,.32,.23,.07,-.06],t)
+ # Spine flexion: hollow and long at full extension, rounded and short when the legs gather.
+ flex=seq([-.24,-.06,.17,.38,.5,.37,.09,-.17],t)*(1.15 if sprint else 1)
  pitch=seq([-.04,-.095,-.128,-.072,.025,.098,.113,.054],t)
  put(0,0,back,pitch)
  put(1,-.34+.045*sin(2*pi*(t-.2)),back-.32*pitch-.012,flex+pitch)
  put(2,.22+.035*cos(2*pi*t),back+.24*pitch+.014,pitch-flex*.67)
- put(3,.684+.035*cos(2*pi*t),.797+.039*cos(4*pi*t-.16)-.023*sin(2*pi*t),-.202+.034*sin(2*pi*t+.32))
+ # Head low and level with the back, neck stretched forward; it barely bobs while the body flexes.
+ put(3,.71+.03*cos(2*pi*t),.762+.026*cos(4*pi*t-.16)-.016*sin(2*pi*t),-.13+.03*sin(2*pi*t+.32))
  # Tip follows the momentum of the croup. Straighten the strongly curled rest tail.
  for j in range(4):
   x,y=out[1,:2]+rota(flex+pitch)@np.array([-.555,0])
@@ -85,7 +88,25 @@ def sample(t):
    put(idx+j,*points[j],ang)
    out[idx+j,2]=(1 if side else -1)*(.211-.051*(j/3)+.015*cos(2*pi*u)+(.037 if not fore else .012)*sin(pi*u)**2)
  return out
-samples=np.array([sample(i/96) for i in range(192)])
+def attach(t,out):
+ # The pelvis carries the hind leg roots and the chest carries the fore roots (with some
+ # scapula glide), so the croup and shoulders move with the legs and the back curves between.
+ R=np.array(rest)
+ hip_a=out[1,3];chest_a=out[2,3]
+ hind=(out[8,:2]+out[12,:2])/2;fore=(out[16,:2]+out[20,:2])/2
+ hip=hind-rota(hip_a)@(R[8,:2]-R[1,:2])
+ chest=out[2,:2]+.85*((fore-rota(chest_a)@(R[16,:2]-R[2,:2]))-out[2,:2])
+ old_hip=out[1,:2].copy()
+ out[1,:2]=hip;out[2,:2]=chest
+ # Back bone sits between them on the line they define.
+ span=chest-hip;k=(R[0,0]-R[1,0])/(R[2,0]-R[1,0])
+ out[0,:2]=hip+span*k+np.array([0,.012])
+ rest_slope=atan2(R[2,1]-R[1,1],R[2,0]-R[1,0])
+ out[0,3]=atan2(span[1],span[0])-rest_slope
+ # The tail rides on the pelvis.
+ for j in range(4,8):out[j,:2]+=hip-old_hip
+ return out
+samples=np.array([attach(i/96,sample(i/96)) for i in range(192)])
 # Store relative positions and angles, 0.1 mm and 0.0001 radian precision
 local=samples.copy()
 for j,k in enumerate(parents):
@@ -97,5 +118,5 @@ print('max',abs(local).max(),'max frame changes',abs(np.diff(local,axis=0)).max(
 for i in range(0,96,8):
  print(i, np.round(samples[i,[8,11,16,19],:2].flatten(),2))
 assert abs(local).max()<3.27
-Path('Assets/Resources/Sprint.txt' if sprint else 'Assets/Resources/Gallop.txt').write_text(base64.b64encode(np.round(local*10000).astype('<i2').tobytes()).decode()+'\n')
+Path(out_path or ('Assets/Resources/Sprint.txt' if sprint else 'Assets/Resources/Gallop.txt')).write_text(base64.b64encode(np.round(local*10000).astype('<i2').tobytes()).decode()+'\n')
 
