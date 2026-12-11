@@ -64,7 +64,8 @@ public sealed class Trail
     // 0 Bengal, 1 white tiger, 2 golden tiger, -1 none (tests).
     public int perk = -1, multiplier = 1;
     public const float Near = 2.2f, Far = 16;
-    public float StumbleWindow => perk == 0 ? 5 : 7;
+    // On a boss level a stumble stays dangerous two seconds longer.
+    public float StumbleWindow => (perk == 0 ? 5 : 7) + (Boss ? 2 : 0);
     public float Reach => x + tilt * .3f;
     public int Score => (int)((distance - start) * multiplier) + 5 * collected * multiplier;
     public static bool Ford(float d)=>d%800>=100 && d%800<140;
@@ -82,11 +83,15 @@ public sealed class Trail
     // ---- Levels (LEVELS mode): numbered courses that get longer and harder.
     // Level 1 is 600 m of gentle chunks; each level adds 200 m up to 2400 m, and every third level
     // raises the lowest obstacle tier. Stars: one for finishing, one for the coin target, one for no stumbles.
-    public const int MaxLevel = 30;
+    // 100 levels in four chapters of 25 on the level map. Every tenth level is a boss run: the wildfire
+    // holds much closer behind the tiger, and the reward is doubled.
+    public const int MaxLevel = 100;
+    public static bool BossLevel(int n) => Clamp(n) % 10 == 0;
+    public bool Boss => challenge == 1 && BossLevel(level);
     public int level = 1;
     public static int LevelGoal(int n) => Math.Min(2400, 400 + 200 * Clamp(n));
     public static int LevelFloor(int n) => Math.Min(3, (Clamp(n) - 1) / 3);
-    public static int LevelReward(int n) => 40 + 20 * Math.Min(10, Clamp(n));
+    public static int LevelReward(int n) => (40 + 20 * Math.Min(10, Clamp(n))) * (BossLevel(n) ? 2 : 1);
     public static int CoinTarget(int n) => LevelGoal(n) * CoinsPer100 / 100;
     // Roughly half the coins placed on the trail; Checks recalculates it from the chunk library.
     public const int CoinsPer100 = 4;
@@ -470,7 +475,9 @@ public sealed class Trail
             if (boost == 0) protection = Math.Max(protection, 1.2f);
             stumble = 0;
         }
-        float want = stumble > 0 ? Near + (Far - Near) * fall * fall : Far;
+        // On a boss level the fire never drops back to the safe distance.
+        float rest = Boss ? Near + (Far - Near) * .42f : Far;
+        float want = stumble > 0 ? Near + (rest - Near) * fall * fall : rest;
         chase = want < chase ? Math.Max(want, chase - 14 * dt) : Math.Min(want, chase + 6 * dt);
         float advance = Speed * dt;
         // The slight stride lengthening at top speed avoids a rapid double-time gait.
@@ -546,7 +553,7 @@ public sealed class Trail
                 powerCount++; bonus = 10+2*doubleLevel;
                 break;
             case Token.Magnet:
-                powerCount++; magnet = 7+2*magnetLevel;
+                powerCount++; magnet = 7+2*magnetLevel+(perk==3?3:0);
                 break;
             default:
                 if (m.type == Token.Log && Rise > .32f) { leaps++; break; }

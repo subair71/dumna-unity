@@ -72,8 +72,14 @@ Shader "Dumna/BengalCoat"
                 albedo*=lerp(half3(.96,.99,1.),half3(.82,.65,.48),amber);
                 if(_Variant>.5 && _Variant<1.5)
                     albedo=lerp(albedo,half3(.83,.84,.8)*(.5+.55*albedo.r),amber);
-                else if(_Variant>1.5)
+                else if(_Variant>1.5 && _Variant<2.5)
                     albedo=lerp(albedo,half3(1.,.6,.205)*(.51+.56*albedo.r),amber);
+                else if(_Variant>2.5)
+                {
+                    // Melanistic: near-black coat where the stripes still show faintly in the light ("ghost stripes").
+                    half lum=dot(albedo,half3(.3,.59,.11));
+                    albedo=half3(.045,.04,.038)+half3(.1,.085,.075)*saturate(lum*1.6);
+                }
                 float eyeMask=smoothstep(1.01,1.085,p.x);
                 float2 eye=float2(p.z-.117,p.y-1.109);
                 float brow=spotCat((eye-float2(.012,.031))/float2(.047,.016))*eyeMask;

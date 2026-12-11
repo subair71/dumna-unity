@@ -193,4 +193,6 @@ namespace Dumna
     public sealed class Monsoon { public float Wet { get; private set; } public void Restore() { } public void Draw(float d, float t, Camera c, bool u, bool w) { } }
     public sealed class Atmosphere { public Atmosphere(Camera c) { } public void Call() { } public void Hit() { } public void Draw(Trail r, bool a, bool b, bool c, float w, bool d, bool e, bool f, bool home = false) { } }
     public sealed class Wildlife { public void Reset() { } public void Draw(Trail r, Bengal c, float t, bool a, bool d) { } }
+    public sealed class Herds { public void Reset() { } public void Draw(Trail r, Camera c, float t, bool a, int q) { } public void Dispose() { } }
+    public sealed class Sunbeams { public void Draw(float d, Camera c, float w, int q, int z) { } }
 }

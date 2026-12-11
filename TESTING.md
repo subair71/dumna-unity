@@ -14,6 +14,7 @@ Billing uses two non-consumable Play products, dumna_remove_ads and dumna_starte
 
 ## Test checklist on a phone
 
+- Level map: Home > LEVEL MAP; drag up and down, fling, tap an open level, PLAY starts it in the chapter's jungle when that jungle is open; win a level and reopen the map to see the paw walk on; boss levels (10, 20…) show BOSS banners and keep the fire close; open a chapter chest after level 25. First three runs on a fresh install show the how-to-play card. Den > Tigers: buy and wear the Black panther.
 - Sound: paw falls on the forest floor, caverns (stone), fords (water) and in rain (mud); rain fades in as separate drops, builds to a downpour with occasional thunder, and is faint under the Moss Caverns. A fresh install, and the first launch after updating, opens in LEVELS.
 - Tiger motion: head stays steady while running and glances toward lane changes; tail swings out on turns, whips on landings, lifts through leaps; panting and pinned ears after a fast stretch; on Home the tiger shifts its weight and looks around. Sun shafts on MEDIUM and above.
 

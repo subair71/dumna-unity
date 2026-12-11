@@ -49,7 +49,7 @@ public sealed partial class DumnaGame
                     book.Save(); game.LogEvent("map_unlock", area);
                 }
             }
-            if (open && prefs.challenge == 1) LevelPicker(y + 196);
+            if (prefs.challenge == 1) MapButton(y + 203);
             else ui.Text(!open ? "Reach this jungle in a run to unlock it free" :
                     prefs.challenge == 0 ? "Swipe to steer, jump or duck" : "Survive 60 seconds for 20 extra coins",
                     20, y + 201, 350, 22, 13, white);
@@ -84,16 +84,13 @@ public sealed partial class DumnaGame
             ui.Unrotate();
             ui.Text("R I S E   O F   T H E   W I L D", 10, 146, 370, 22, 14, Color.white);
         }
-        // Arrows step through the open levels; the row shows the goal, reward and best stars.
-        void LevelPicker(float y)
+        // Opens the level map, showing the star total.
+        void MapButton(float y)
         {
-            int n = book.levelPick;
-            bool back = n > 1, next = n < book.levelOpen;
-            if (ui.IconBtn(IconArt.Id.Back, 24, y, 34, back ? Color.white : new Color(1, 1, 1, .25f), null, false, false) && back) { book.PickLevel(-1); game.ResetTrail(); }
-            if (ui.IconBtn(IconArt.Id.Next, 332, y, 34, next ? Color.white : new Color(1, 1, 1, .25f), null, false, false) && next) { book.PickLevel(1); game.ResetTrail(); }
-            ui.Text(Trail.LevelGoal(n) + " m  /  +" + Trail.LevelReward(n) + " coins", 62, y + 4, 176, 26, 13, Color.white, TextAnchor.MiddleLeft);
-            for (int i = 0; i < 3; i++)
-                ui.Icon(IconArt.Id.Star, 240 + i * 28, y + 4, 26, i < book.levelStars[n] ? honey : new Color(1, 1, 1, .22f));
+            if (ui.Btn("LEVEL MAP", 22, y, 228, 25)) game.mode = Mode.Map;
+            ui.Glass(258, y, 110, 25, 12);
+            ui.Icon(IconArt.Id.Star, 266, y + 2, 21, honey);
+            ui.Text(book.StarTotal + " / " + Trail.MaxLevel * 3, 292, y, 72, 25, 13, Color.white, TextAnchor.MiddleLeft, true);
         }
         void JungleCard(float y, int area, bool open)
         {
