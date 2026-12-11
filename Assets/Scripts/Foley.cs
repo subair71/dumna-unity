@@ -208,6 +208,65 @@ static class Foley
         return clip;
     }
 
+    // One soft bell tone added at a sample offset: a sine with a quiet octave and a little third
+    // harmonic, an optional upward glide and an exponential decay, with 5 ms edges so it never clicks.
+    static void Tone(float[] s, int at, float from, float to, float glide, float length, float decay, float amp, int rate)
+    {
+        int n = Min((int)(length * rate), s.Length - at);
+        int edge = (int)(.005f * rate);
+        float ph = 0;
+        for (int i = 0; i < n; i++)
+        {
+            float u = (float)i / rate;
+            float f = Lerp(from, to, glide > 0 ? 1 - Exp(-u / glide) : 1);
+            ph += 2 * PI * f / rate;
+            float env = Exp(-u / decay) * Min(1, (float)i / edge) * Min(1, (float)(n - i) / edge);
+            s[at + i] += (Sin(ph) + .28f * Sin(2 * ph) + .08f * Sin(3 * ph)) * env * amp;
+        }
+    }
+    static AudioClip Clip(string name, float[] s, float peak, int rate)
+    {
+        Normalise(s, peak);
+        var clip = AudioClip.Create(name, s.Length, 1, rate, false);
+        clip.SetData(s, 0);
+        return clip;
+    }
+
+    // Coin pickup: a bright blip that glides 880 to 1320 Hz in its first 90 ms, then a quieter
+    // sparkle a fifth above. Callers vary the pitch so a run of coins climbs instead of repeating.
+    public static AudioClip Coin()
+    {
+        const int rate = 32000;
+        var s = new float[(int)(.24f * rate)];
+        Tone(s, 0, 880, 1320, .03f, .2f, .05f, 1, rate);
+        Tone(s, (int)(.035f * rate), 1980, 1980, 0, .2f, .045f, .35f, rate);
+        return Clip("Coin", s, .7f, rate);
+    }
+
+    // Power token (shield, magnet, double paws): two rising notes, E5 then B5.
+    public static AudioClip Token()
+    {
+        const int rate = 32000;
+        var s = new float[(int)(.42f * rate)];
+        Tone(s, 0, 659, 659, 0, .2f, .09f, 1, rate);
+        Tone(s, (int)(.09f * rate), 988, 988, 0, .33f, .12f, 1, rate);
+        return Clip("Token", s, .75f, rate);
+    }
+
+    // Level clear: three ascending notes of C major, 120 ms apart with a little overlap,
+    // then the full chord held and fading.
+    public static AudioClip Sting()
+    {
+        const int rate = 32000;
+        var s = new float[(int)(1.5f * rate)];
+        float[] notes = { 523.25f, 659.25f, 783.99f };
+        for (int k = 0; k < 3; k++) Tone(s, (int)(k * .12f * rate), notes[k], notes[k], 0, .2f, .1f, 1, rate);
+        int chord = (int)(.36f * rate);
+        for (int k = 0; k < 3; k++) Tone(s, chord, notes[k], notes[k], 0, 1.1f, .38f, .6f, rate);
+        Tone(s, chord, 1046.5f, 1046.5f, 0, 1.1f, .3f, .4f, rate);
+        return Clip("Level clear", s, .8f, rate);
+    }
+
     // Distant thunder: a soft crack, then a long rolling rumble.
     public static AudioClip Thunder()
     {
