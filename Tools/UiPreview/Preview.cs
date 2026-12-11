@@ -47,6 +47,7 @@ static class Preview{
     Call("ResetTrail");
     Shot("home-levels",0,2);
     Shot("map",12,1,()=>{for(int i=1;i<=17;i++)book.levelStars[i]=1+i%3; book.levelOpen=18; book.levelPick=18; book.levelOpened=false; typeof(DumnaGame).GetField("views",F).GetValue(g); });
+    Shot("map-chapter2",12,1,()=>{var v=((System.Array)typeof(DumnaGame).GetField("views",F).GetValue(g)).GetValue(12); v.GetType().GetField("picked",F).SetValue(v,0); v.GetType().GetField("scroll",F).SetValue(v,2150f);});
     Shot("map-card",12,1,()=>{var v=((System.Array)typeof(DumnaGame).GetField("views",F).GetValue(g)).GetValue(12); v.GetType().GetField("picked",F).SetValue(v,20);});
     Shot("run-boss",1,.12f,()=>{book.levelPick=20; Call("ResetTrail"); var t=(Trail)Get("trail"); t.distance+=20; t.markers.Clear();});
     Shot("den-tigers",5,2,()=>{var d=typeof(DumnaGame).GetField("den",F).GetValue(g); d.GetType().GetField("page").SetValue(d,3);});

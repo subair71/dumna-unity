@@ -27,7 +27,7 @@ namespace Dumna
                     case OpKind.Image:
                         var t = op.tex as Texture2D;
                         if (t == null) continue;
-                        d["kind"] = "tex"; d["tex"] = t.id; d["mirror"] = op.mirror; d["radius"] = op.radius * s; Record.Textures[t.id] = t; break;
+                        d["kind"] = "tex"; d["tex"] = t.id; if (t.path != null) d["path"] = t.path; d["mirror"] = op.mirror; d["radius"] = op.radius * s; Record.Textures[t.id] = t; break;
                     case OpKind.Text:
                         d["kind"] = "text"; d["text"] = op.text; d["size"] = op.size * s; d["font"] = op.display ? "display" : "body";
                         d["align"] = op.align.ToString(); d["shade"] = C(op.shade); d["lift"] = op.lift * s; d["edge"] = C(op.edge); d["edgeWidth"] = op.edgeWidth * s; break;
