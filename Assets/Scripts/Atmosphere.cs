@@ -15,6 +15,24 @@ sealed class Atmosphere
         a.loop=true;a.volume=0;return a;
     }
     public void Hit(){effects.PlayOneShot(crash,.9f);}
+    // Pickup and milestone feedback on three rotating 2D sources, so a new pitch never bends a
+    // chime that is still ringing or the foley. Coins taken within 0.6 s of each other climb a
+    // major scale; red and blue coins sit higher.
+    static readonly float[] Scale={1,1.1225f,1.2599f,1.3348f,1.4983f,1.6818f,1.8877f,2};
+    readonly AudioSource[] chimes=new AudioSource[3];
+    readonly AudioClip coin,token,sting;
+    int climb,voice;float lastCoin=-9;
+    void Chime(AudioClip clip,float pitch,float volume){
+        var a=chimes[voice=(voice+1)%chimes.Length];
+        a.pitch=pitch;a.PlayOneShot(clip,volume);
+    }
+    public void Coin(int value){
+        float now=Time.unscaledTime;
+        climb=now-lastCoin<.6f?Min(climb+1,Scale.Length-1):0;lastCoin=now;
+        Chime(coin,Scale[climb]*(value>=3?1.26f:value==2?1.12f:1)*(.96f+.08f*(float)rng.NextDouble()),.3f);
+    }
+    public void Token()=>Chime(token,1,.5f);
+    public void Win()=>Chime(sting,1,.7f);
     public void Call(){effects.PlayOneShot(growl,.72f);}
     AudioClip Growl(){
         var data=new float[30870];
@@ -116,6 +134,8 @@ sealed class Atmosphere
         thunder=Foley.Thunder();
         sky=eye.gameObject.AddComponent<AudioSource>();
         rustle=Noise("Brush",.32f,.47f,2.4f);
+        for(int i=0;i<chimes.Length;i++){chimes[i]=eye.gameObject.AddComponent<AudioSource>();chimes[i].playOnAwake=false;}
+        coin=Foley.Coin();token=Foley.Token();sting=Foley.Sting();
         crash=Noise("Impact",.54f,.14f,3);
     }
     AudioSource Loop(AudioClip clip){
@@ -147,6 +167,7 @@ sealed class Atmosphere
         wind.volume=sound?.13f+wet*.07f:0;
         wind.pitch=.83f+wet*.4f+run.Speed*.012f;
         effects.mute=ground.mute=sky.mute=!sound;
+        foreach(var c in chimes)c.mute=!sound;
         // Rain: separate drops on leaves when it starts, a dense roar at the height of the storm.
         // Under the Moss Caverns rock it is only heard faintly from outside.
         float shelter=run.zone==2?.3f:1;

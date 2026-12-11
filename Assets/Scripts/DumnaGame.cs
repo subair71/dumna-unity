@@ -177,6 +177,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         dailyBonus = book.Complete(trail, Metres, Journal.Today);
         book.Save();
         LogEvent("run_end", Metres);
+        if (trail.won && prefs.sound) ambience.Win();
         mode = Mode.Result;
         if (complete && !book.adFree) ads.AfterRun(release);
     }
@@ -279,6 +280,11 @@ public sealed partial class DumnaGame : MonoBehaviour
         flash = picked ? .34f : Max(0, flash - Time.deltaTime);
         lean = Lerp(lean, Clamp(trail.velocity * .13f, -1, 1), 1 - Exp(-18 * Time.deltaTime));
         follow = Lerp(follow, trail.x, 1 - Exp(-Time.deltaTime * 10));
+        if (prefs.sound)
+        {
+            if (trail.powerCount > oldPowers) ambience.Token();
+            else if (trail.paws > old) ambience.Coin(trail.paws - old);
+        }
         if (trail.stumbles > oldStumbles && prefs.sound) ambience.Hit();
         if (trail.stumbles > oldStumbles || trail.impact > previousImpact + .2f) { shake = Max(shake, .8f); hitStop = prefs.steady ? 0 : .07f; }
         if (trail.dead) { shake = 1; hitStop = prefs.steady ? 0 : .12f; }
