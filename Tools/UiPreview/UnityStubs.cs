@@ -21,11 +21,14 @@ namespace UnityEngine
     public enum LightShadows { None, Hard, Soft }
     public class Light : Behaviour { public LightType type; public Color color; public float range, intensity; public LightShadows shadows; }
     public class Font : Object { }
-    public static class Resources { public static T Load<T>(string p) where T : Object { if (typeof(T) == typeof(Font)) return (T)(Object)new Font(); return null; } }
+    public static class Resources { public static T Load<T>(string p) where T : Object { if (typeof(T) == typeof(Font)) return (T)(Object)new Font();
+        // Images under Resources are handed to render.py by path.
+        if (typeof(T) == typeof(Texture2D)) foreach (var ext in new[] { ".png", ".jpg" }) { var f = "../../Assets/Resources/" + p + ext; if (System.IO.File.Exists(f)) return (T)(Object)new Texture2D(1, 1, TextureFormat.RGBA32, false) { path = f }; }
+        return null; } }
     public class Texture : Object { public TextureWrapMode wrapMode; public FilterMode filterMode; }
     public class Texture2D : Texture
     {
-        static int next; public readonly int id = ++next; public readonly int width, height; public Color32[] pixels;
+        static int next; public readonly int id = ++next; public readonly int width, height; public Color32[] pixels; public string path;
         public Texture2D(int w, int h, TextureFormat f, bool m) { width = w; height = h; pixels = new Color32[w * h]; }
         public static Texture2D whiteTexture = new Texture2D(1, 1, TextureFormat.RGBA32, false);
         public void SetPixel(int x, int y, Color c) { pixels[y * width + x] = c; }

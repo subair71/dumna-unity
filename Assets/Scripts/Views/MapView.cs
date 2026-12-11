@@ -10,14 +10,14 @@ public sealed partial class DumnaGame
     // to the newly opened level.
     sealed class MapView : View
     {
-        const float Gap = 92, Header = 96, Bottom = 150;
+        const float Gap = 92, Header = 150, Bottom = 150;
         float scroll, velocity, dragFrom, scrollFrom, lastY, walkAt = -9;
         bool dragging;
         int picked, walkFrom;
         public MapView(DumnaGame g) : base(g) { }
         static float NodeY(int n) => (n - 1) * Gap + Journal.Chapter(n) * Header;
         static float NodeX(int n) => 195 + 108 * Sin(n * .86f) * (n % 25 == 1 ? .4f : 1);
-        static float ChestY(int chapter) => NodeY((chapter + 1) * Journal.ChapterSize) + Gap * .95f;
+        static float ChestY(int chapter) => NodeY((chapter + 1) * Journal.ChapterSize) + Gap * .8f;
         public override void Enter()
         {
             picked = 0; velocity = 0; dragging = false; game.notice = "";
@@ -71,31 +71,42 @@ public sealed partial class DumnaGame
             }
             scroll = Clamp(scroll, -40, Max(0, top - H + Bottom + 40));
         }
-        // One tinted band per chapter in its jungle's colour, with a title banner at its foot.
+        // Painted top-down forest for each chapter (SourceArt/MapArt/paint_maps.py), stacked to fill the
+        // chapter, with a title banner at its foot. Tiles are 390 x 780 canvas units and seamless top to bottom.
+        readonly Texture2D[] art = new Texture2D[4];
+        const float Tile = 780;
+        Texture2D Art(int c) => art[c] ? art[c] : (art[c] = Resources.Load<Texture2D>("MapArt/Forest" + c));
         void Backgrounds(float H)
         {
             ui.Panel(-400, -50, 1190, H + 100, new Color(.012f, .03f, .026f, 1), 0);
+            // Lower chapters first, so each chapter covers the overhang of the one below.
             for (int c = 0; c < 4; c++)
             {
-                float from = ScreenY(NodeY(c * Journal.ChapterSize + 1) - Gap * .7f, H);
+                float start = NodeY(c * Journal.ChapterSize + 1) - Gap * .7f;
+                float from = ScreenY(start, H);
                 float to = ScreenY(ChestY(c) + Gap * .55f, H);
-                // from is the band's bottom on screen, to its top; skip bands entirely off screen.
                 if (from < -20 || to > H + 20) continue;
                 var tint = Ui.Jungle[c];
+                // Wider screens: the jungle colour fills beyond the painted strip.
                 ui.Panel(-400, to, 1190, from - to, new Color(tint.r * .3f, tint.g * .3f, tint.b * .3f, 1), 0);
-                // Soft canopy blobs on both edges.
-                for (float y = Max(to, -80 + Repeat(to, 70)); y < Min(from, H + 80); y += 70)
-                {
-                    float k = Sin(y * .07f + c);
-                    ui.Glow(8 + 14 * k, y + 30, 80, new Color(tint.r * .7f, tint.g * .7f, tint.b * .7f, .45f));
-                    ui.Glow(382 - 14 * k, y + 64, 80, new Color(tint.r * .7f, tint.g * .7f, tint.b * .7f, .45f));
-                }
+                var tex = Art(c);
+                if (tex)
+                    for (int k = 0; ; k++)
+                    {
+                        float bottom = ScreenY(start + k * Tile, H);
+                        if (bottom - Tile > H + 20) continue;
+                        if (bottom < -20 || bottom <= to) break;
+                        ui.Image(tex, 0, bottom - Tile, 390, Tile + 1, new Color(.9f, .9f, .9f, 1));
+                    }
+                // Soft seam where the next chapter's forest begins.
+                if (c > 0) ui.Rise(-400, from - 70, 1190, 70, new Color(0, 0, 0, .55f));
                 float banner = ScreenY(NodeY(c * Journal.ChapterSize + 1) - Gap * .62f, H);
                 if (banner > -60 && banner < H + 60)
                 {
                     int stars = 0;
                     for (int n = c * Journal.ChapterSize + 1; n <= (c + 1) * Journal.ChapterSize; n++) stars += book.levelStars[n];
-                    ui.Panel(60, banner - 4, 270, 50, new Color(0, 0, 0, .45f), 16);
+                    ui.Panel(60, banner - 4, 270, 50, new Color(0, 0, 0, .55f), 16);
+                    ui.Outline(60, banner - 4, 270, 50, new Color(tint.r, tint.g, tint.b, .8f), 16, 1.5f);
                     ui.Text(Trail.Areas[c], 60, banner - 4, 270, 30, 17, Color.white, TextAnchor.MiddleCenter, true);
                     ui.Text("LEVELS " + (c * 25 + 1) + "-" + (c * 25 + 25) + "    " + stars + " / 75", 60, banner + 22, 270, 20, 12, mint);
                 }
@@ -133,13 +144,16 @@ public sealed partial class DumnaGame
             ui.Outline(x - r, y - r, r * 2, r * 2, new Color(1, 1, 1, open ? .55f : .15f), r, 2);
             if (!open)
             {
-                ui.Icon(IconArt.Id.Lock, x - 13, y - 13, 26, new Color(1, 1, 1, .45f));
+                ui.Icon(IconArt.Id.Lock, x - 11, y - 15, 22, new Color(1, 1, 1, .45f));
+                ui.Text("LEVEL " + n, x - 40, y + 6, 80, 14, 9, new Color(1, 1, 1, .5f));
                 if (boss) ui.Icon(IconArt.Id.Flame, x - 12, y - r - 18, 24, new Color(1, .6f, .2f, .45f));
             }
             else
             {
                 if (boss) ui.Icon(IconArt.Id.Flame, x - 12, y - r - 18, 24, new Color(1, .6f, .2f));
-                ui.Text(n.ToString(), x - r, y - r, r * 2, r * 2, n >= 100 ? 16 : 19, boss ? Color.white : dark, TextAnchor.MiddleCenter, true);
+                // "LEVEL" over the number, so every stop reads as Level 1, Level 2...
+                ui.Text("LEVEL", x - r, y - r * .62f, r * 2, 12, boss ? 9 : 8, boss ? Color.white : dark, TextAnchor.MiddleCenter, true);
+                ui.Text(n.ToString(), x - r, y - r * .35f, r * 2, r * 1.3f, n >= 100 ? 16 : 19, boss ? Color.white : dark, TextAnchor.MiddleCenter, true);
                 for (int i = 0; i < 3; i++)
                     ui.Icon(IconArt.Id.Star, x - 30 + i * 20, y + r - 4 + (i == 1 ? 4 : 0), 20, i < stars ? honey : new Color(0, 0, 0, .45f));
             }

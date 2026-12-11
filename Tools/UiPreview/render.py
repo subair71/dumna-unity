@@ -43,7 +43,7 @@ def render(name):
             if c.get('border',0)>0: d.rounded_rectangle([x,y,x+w,y+h],radius=rad,outline=col(c['color']),width=max(1,round(c['border'])))
             else: d.rounded_rectangle([x,y,x+w,y+h],radius=rad,fill=col(c['color']))
         elif c['kind']=='tex':
-            t=tex.get(c['tex']);
+            t=tex.get(c['tex']) if 'path' not in c else Image.open(c['path']).convert('RGBA')
             if t is None or w<1 or h<1: continue
             t=t.resize((max(1,int(w)),max(1,int(h))),Image.LANCZOS)
             if c.get('mirror'): t=t.transpose(Image.FLIP_LEFT_RIGHT)
