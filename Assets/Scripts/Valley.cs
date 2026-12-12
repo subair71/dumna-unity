@@ -7,6 +7,33 @@ public sealed partial class Forest
     sealed partial class Segment
     {
         readonly Surface water,grass;
+        void RiverJunction(int start)
+        {
+            for (int z = start; z < start + Length; z++)
+            {
+                var left = RunnerPoint(z, -1.85f);
+                var nextLeft = RunnerPoint(z + 1, -1.85f);
+                var bank = RunnerPoint(z, 1.85f);
+                var nextBank = RunnerPoint(z + 1, 1.85f);
+                var right = Heading(z) * Vector3.right;
+                var nextRight = Heading(z + 1) * Vector3.right;
+                float v = z * .2f, end = (z + 1) * .2f;
+                water.Face(Point(z, -18) - U * .42f, Point(z + 1, -18) - U * .42f,
+                    nextBank - U * .42f, bank - U * .42f, 0, v, 6, end);
+                floor.Face(bank - right, nextBank - nextRight, nextBank + nextRight, bank + right, 0, v, 1, end);
+                earth.Face(bank - right - U * .55f, nextBank - nextRight - U * .55f,
+                    nextBank - nextRight, bank - right, 0, v, 1, end);
+                grass.Face(bank + right, nextBank + nextRight, Point(z + 1, 21), Point(z, 21), 0, v, 5, end);
+                if (Trail.RiverLocal(z) < Trail.BridgeBreak || Trail.RiverLocal(z) >= Trail.BridgeBreak + 2)
+                {
+                    for (int log = -1; log <= 1; log++)
+                        Limb(left + right * (.48f * log) - U * .25f,
+                             nextLeft + nextRight * (.48f * log) - U * .25f, .29f, .29f, 8);
+                }
+                if (z % 5 == 0) Plant(bank + right * R(1.7f, 3), R(.5f, 1));
+                if (z % 7 == 0) Rock(Point(z, -9) - U * .55f, R(.7f, 1.4f));
+            }
+        }
         void Crossing(int z)
         {
             Basis(z+10);

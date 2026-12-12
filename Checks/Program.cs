@@ -67,6 +67,39 @@ class Checks
         later.markers.Add(new Marker(Token.Arch, (int)later.x, later.distance + .3f));
         later.Tick(.05f);
         Require(!later.dead && later.stumbles == 2, "second stumble after recovery");
+        foreach (int fps in new[] { 30, 60, 120 })
+        {
+            Trail Cross(int choice, bool jump)
+            {
+                var river = new Trail(7);
+                // Skip the tutorial hazards but keep the actual fork marker generator.
+                while (!river.RiverChoice) { river.protection = 1; river.Tick(1f / fps); }
+                river.protection = 0;
+                if (choice != 0) river.Steer(choice);
+                while (!river.dead && river.distance < Trail.RiverExit)
+                {
+                    if (Trail.RiverFork(river.distance))
+                    {
+                        int locked = river.target;
+                        river.Steer(-locked);
+                        Require(river.target == locked, "cannot switch across the river");
+                    }
+                    if (jump && !river.dead && river.air == 0 && river.distance >= Trail.BridgeBreak - 4 &&
+                        river.distance < Trail.BridgeBreak) river.Jump();
+                    river.Tick(1f / fps);
+                }
+                return river;
+            }
+            var bank = Cross(1, false);
+            var bridge = Cross(-1, true);
+            var fallInRiver = Cross(-1, false);
+            Require(!bank.dead && !bridge.dead && bridge.elapsed < bank.elapsed && bridge.paws > bank.paws,
+                "shorter bridge rewards a timed jump");
+            Require(fallInRiver.dead && fallInRiver.crash == Token.Gap, "broken bridge needs a jump");
+            Require(Cross(0, false).target == 1 && bank.Swim == 0, "default to the dry bank");
+            bank.Steer(-1);
+            Require(bank.target == 0, "normal steering after the junction");
+        }
         // Bends: a swipe toward the bend inside the window takes it; doing nothing runs off the edge.
         var bend = new Trail(3);
         bend.markers.Clear();

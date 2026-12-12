@@ -12,8 +12,6 @@ public static class DumnaCloud
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             throw new BuildFailedException("Select the Android target for Dumna.");
         DumnaBuild.Prepare();
-        PlayerSettings.bundleVersion = "0.7.1";
-        PlayerSettings.Android.bundleVersionCode = 8;
         RaceChecks.Run();
         EditorUserBuildSettings.buildAppBundle = true;
         EditorUserBuildSettings.development = false;

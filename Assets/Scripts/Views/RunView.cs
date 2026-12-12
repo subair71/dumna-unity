@@ -355,7 +355,18 @@ public sealed partial class DumnaGame
                 ui.Glass(376 - w, 96, w, 37, 12);
                 ui.Text(task.text, 381 - w, 98, w - 10, 33, 15, mint, TextAnchor.MiddleCenter, true);
             }
-            string note = trail.near > 0 ? "CLOSE CALL  +3" : d > 74 && d < 100 ? "LOGS IN CENTRE  /  SWIM AT SIDES" :
+            if (trail.RiverChoice)
+            {
+                ui.Glass(14, H - 150, 362, 78, 14);
+                ui.Text("RIVER JUNCTION   /   SWIPE TO CHOOSE", 18, H - 146, 354, 28, 15, mint);
+                ui.Text("<  LOG BRIDGE", 22, H - 118, 171, 21, 16, trail.target < 0 ? honey : Color.white);
+                ui.Text("RIVERBANK  >", 197, H - 118, 171, 21, 16, trail.target >= 0 ? honey : Color.white);
+                ui.Text("Jump for more coins", 22, H - 96, 171, 19, 12, mint);
+                ui.Text("Longer, clear path", 197, H - 96, 171, 19, 12, mint);
+                return;
+            }
+            string note = Trail.RiverFork(trail.distance) ? (trail.target < 0 ? "LOG BRIDGE" : "RIVERBANK") :
+                trail.near > 0 ? "CLOSE CALL  +3" : d > 74 && d < 100 ? "LOGS IN CENTRE  /  SWIM AT SIDES" :
                 d >= 100 && d < 140 ? (trail.Swim > .2f ? "RIVER SWIM" : "FALLEN LOGS") :
                 d >= 160 && d < 180 ? "ROCK RIDGE" : "";
             if (note != "") ui.Shadowed(note, 20, H - 46, 350, 32, 17, trail.near > 0 ? honey : Color.white);

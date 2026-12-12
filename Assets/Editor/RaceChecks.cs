@@ -116,11 +116,14 @@ public static class RaceChecks
         int before=season.boxes;
         Check(season.OpenBox()>=8&&season.boxes==before-1,"chest");
         season.Week(2108);Check(!season.weeklyPaid&&season.weekly==0,"week reset");
+        var swimmer = new Trail(45) { distance = 920, x = 1, target = 1 };
+        swimmer.Tick(.02f);
+        Check(swimmer.Swim > .9f && swimmer.riverTime > 0, "swimming at the next ford");
         foreach(int mode in new[]{1,2}){
             var trip=new Trail(45){challenge=mode};
             trip.Steer(1);
             for(int i=0;i<15000&&!trip.won;i++){trip.protection=2;trip.Tick(.01f);}
-            Check(trip.won&&!trip.dead&&trip.riverTime>1,"challenge and crossing");
+            Check(trip.won&&!trip.dead&&trip.distance>Trail.RiverExit,"challenge and crossing");
             Check(mode==1?trip.distance==Trail.LevelGoal(trip.level):trip.elapsed>=60&&trip.elapsed<60.02f,"finish condition");
             int bank=trip.paws;trip.Tick(.1f);Check(trip.paws==bank,"single finish");
         }
