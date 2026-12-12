@@ -157,6 +157,12 @@ public sealed partial class DumnaGame : MonoBehaviour
         ads.Banner(false);
         LogEvent("run_start", selected);
     }
+    void RetryAfterCrash()
+    {
+        if (mode != Mode.Rescue || !trail.dead || trail.banked) return;
+        Finish(false);
+        StartRun();
+    }
     void Resume() { mode = Mode.Run; pad.Clear(); resume = 1.65f; }
     void OpenSettings() { back = mode; mode = Mode.Settings; }
     void OpenDen(int tab) { den.page = tab; mode = Mode.Den; }
@@ -306,7 +312,7 @@ public sealed partial class DumnaGame : MonoBehaviour
         float d = trail.distance, side = trail.Reach * 1.85f;
         float duck = Clamp01(Min(trail.crouch, .78f - trail.crouch) * 11);
         float swim = trail.Swim;
-        var pos = Forest.Point(d, side) + Vector3.up * ((-.49f + .036f * Sin(tick * 8)) * swim + 2.4f * trail.Hang);
+        var pos = Forest.RunnerPoint(d, side) + Vector3.up * ((-.49f + .036f * Sin(tick * 8)) * swim + 2.4f * trail.Hang);
         var rot = Forest.Heading(d);
         var forward = rot * Vector3.forward;
         var ahead = Forest.Heading(d + 6) * Vector3.forward;
@@ -366,11 +372,11 @@ public sealed partial class DumnaGame : MonoBehaviour
         }
         float bob = steady ? 0 : .012f * Sin(trail.cycles * 4 * PI) - .045f * trail.impact;
         float height = 2.05f + bob + .26f * trail.Rise + 1.9f * trail.Hang + .57f * clearance - (replay ? .23f : .11f * shoulder);
-        eye.transform.position = Forest.Point(d - far, side) + Vector3.up * height;
+        eye.transform.position = Forest.RunnerPoint(d - far, side) + Vector3.up * height;
 
         // Follow the centreline through bends. Faster paces show a little more of the path ahead.
         float lookAhead = 3.8f + 1.55f * pace;
-        var trailAim = Forest.Point(d + lookAhead, .55f * follow * 1.85f) + Vector3.up * (.72f + .19f * trail.Rise);
+        var trailAim = Forest.RunnerPoint(d + lookAhead, follow * 1.85f * (Trail.RiverFork(d) ? 1 : .55f)) + Vector3.up * (.72f + .19f * trail.Rise);
         // Aim partway along the horizontal sightline through the tiger, keeping the route's pitch.
         // This holds the outer lane in frame during quick swipes through a bend.
         var eyePosition = eye.transform.position;

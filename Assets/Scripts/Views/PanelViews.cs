@@ -203,7 +203,8 @@ public sealed partial class DumnaGame
             {
                 book.Save(); game.Resume(); return;
             }
-            if (Btn("END RUN", 32, y + 336, 326, 48)) game.Finish();
+            if (Btn("RESULTS", 32, y + 336, 106, 48)) { game.Finish(); return; }
+            if (Btn("RUN AGAIN", 146, y + 336, 212, 48, true)) game.RetryAfterCrash();
         }
     }
     sealed class GuideView : View

@@ -17,6 +17,8 @@ public sealed partial class Forest
     public static Quaternion Heading(float z) => Quaternion.LookRotation(Line(z + .12f) - Line(z - .12f),
                                                                          Vector3.up);
     public static Vector3 Point(float z, float x) => Line(z) + Heading(z) * Vector3.right * x;
+    public static Vector3 RunnerPoint(float z, float side) =>
+        Point(z, side + Trail.RiverOffset(z, side / 1.85f));
     // Forest floor beside the trail, following the rising banks. x is metres right of the centreline.
     public static Vector3 ForestFloor(float z, float x) => Point(z, x) + Vector3.up * Segment.BankHeight(z, x < 0 ? -1 : 1, Abs(x));
     public Forest()
@@ -225,6 +227,7 @@ public sealed partial class Forest
             int area=Max(0,z0)/200%4;
             PrepareFork(z0);
             Ridge(z0);
+            if (Trail.RiverFork(z0)) { RiverJunction(z0); Flush(); return; }
             if(Trail.Ford(z0)){Crossing(z0);Flush();return;}
             if(area==2)Grotto(z0);
             var path = area == 2 || z0 % 800 == 160 ? stone : area == 3 ? earth : floor;

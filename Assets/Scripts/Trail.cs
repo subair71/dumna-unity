@@ -66,11 +66,33 @@ public sealed class Trail
     public const float Near = 2.2f, Far = 16;
     // On a boss level a stumble stays dangerous two seconds longer.
     public float StumbleWindow => (perk == 0 ? 5 : 7) + (Boss ? 2 : 0);
-    public float Reach => x + tilt * .3f;
+    public float Reach => RiverFork(distance) ? x : x + tilt * .3f;
     public int Score => (int)((distance - start) * multiplier) + 5 * collected * multiplier;
     public static bool Ford(float d)=>d%800>=100 && d%800<140;
+    // Every other ford in Shola Falls is a fork. Both routes rejoin the regular lanes at 140 m.
+    public const float RiverEntry = 100, RiverExit = 140, BridgeBreak = 119;
+    public static float RiverLocal(float z) => z % 1600;
+    public static bool RiverFork(float z) => RiverLocal(z) >= RiverEntry && RiverLocal(z) < RiverExit;
+    public bool RiverChoice => RiverLocal(distance) >= RiverEntry - 24 && RiverLocal(distance) < RiverEntry;
+    public static float RiverOffset(float z, float lane)
+    {
+        if (!RiverFork(z)) return 0;
+        float t = (RiverLocal(z) - RiverEntry) / (RiverExit - RiverEntry);
+        float wave = (float)Math.Sin(Math.PI * t);
+        return lane * (lane < 0 ? 1 : 8) * wave * wave;
+    }
+    float RiverPace
+    {
+        get
+        {
+            if (!RiverFork(distance)) return 1;
+            float slope = (RiverOffset(distance + .1f, target) - RiverOffset(distance - .1f, target)) / .2f;
+            return 1 / (float)Math.Sqrt(1 + slope * slope);
+        }
+    }
     public float Swim {
         get {
+            if (RiverFork(distance)) return 0;
             float d=distance%800;
             return Math.Max(0,Math.Min(1,Math.Min((d-100)/3,(140-d)/3)))*Math.Max(0,Math.Min(1,(Math.Abs(x)-.42f)*2))*(1-Rise);
         }
@@ -129,7 +151,7 @@ public sealed class Trail
     public int zone => ((int)distance / 200) % 4;
     public static readonly string[] Areas = { "SHOLA FALLS", "BAMBOO HOLLOW", "MOSS CAVERNS", "FIREFLY GROVE" };
     float start;
-    public float Speed=>RunSpeed*(1-.42f*Swim-.12f*Climb)*(slowed>0?.78f:1)*(boost>0?BoostSpeed:1);
+    public float Speed=>RunSpeed*RiverPace*(1-.42f*Swim-.12f*Climb)*(slowed>0?.78f:1)*(boost>0?BoostSpeed:1);
 
     // ---- Set pieces in every 800 m circuit (fixed by distance so the forest can build them):
     // cliff gaps in Bamboo Hollow and Firefly Grove, a mine cart through Moss Caverns and a zip line
@@ -156,6 +178,7 @@ public sealed class Trail
         float best = float.MaxValue, cycle = (float)Math.Floor(from / 800) * 800;
         for (int c = 0; c < 2; c++, cycle += 800)
         {
+            if (RiverFork(cycle + RiverEntry) && cycle + RiverEntry >= from) best = Math.Min(best, cycle + RiverEntry);
             foreach (float g in Gaps) if (cycle + g >= from) best = Math.Min(best, cycle + g);
             if (cycle + ZipStart >= from) best = Math.Min(best, cycle + ZipStart);
         }
@@ -163,6 +186,17 @@ public sealed class Trail
     }
     void AddFixed(float z)
     {
+        if (RiverFork(z))
+        {
+            // Centreline progress is shared; the bank curves further out and takes longer to run.
+            for (int offset = 5; offset < 40; offset += 5)
+                markers.Add(new Marker(Token.Paw, -1, z + offset, 0, 2));
+            markers.Add(new Marker(Token.Gap, -1, z + BridgeBreak - RiverEntry));
+            markers.Add(new Marker(Token.Gap, -1, z + BridgeBreak - RiverEntry + 1.8f));
+            markers.Add(new Marker(Token.Paw, 1, z + 12));
+            markers.Add(new Marker(Token.Paw, 1, z + 28));
+            return;
+        }
         if (InGap(z + .01f))
         {
             for (int l = -1; l <= 1; l++) { markers.Add(new Marker(Token.Gap, l, z)); markers.Add(new Marker(Token.Gap, l, z + GapLength - .2f)); }
@@ -218,7 +252,7 @@ public sealed class Trail
         int best = target;
         for (int l = -1; l <= 1; l++)
             if (Cost(l) < Cost(best) || (Cost(l) == Cost(best) && Math.Abs(l - target) < Math.Abs(best - target))) best = l;
-        target = best;
+        if (!RiverFork(distance)) target = best;
         float t = (row - distance) / Speed;
         foreach (var m in markers)
             if (!m.used && m.at == row && m.lane == target)
@@ -293,7 +327,8 @@ public sealed class Trail
     }
     public void Steer(int dir)
     {
-        if (Hang > 0) return;
+        if (Hang > 0 || RiverFork(distance)) return;
+        if (RiverChoice) { target = Math.Sign(dir); return; }
         target = Math.Min(1, Math.Max(-1, target + dir));
     }
     public void Jump()
@@ -417,6 +452,7 @@ public sealed class Trail
                 if (type == Token.Paw && slot && coin++ == 2) type = power;
                 bool hazard = type == Token.Log || type == Token.Arch || type == Token.Rock;
                 if (hazard && !Clear(z)) continue;
+                if (RiverLocal(z) >= RiverEntry - 24 && RiverLocal(z) < RiverExit + 3) continue;
                 if (ZipAt(z) > 0 || InGap(z)) continue;
                 // Red (2) and blue (3) coins appear once the trail gets harder.
                 int value = 1;
@@ -482,7 +518,10 @@ public sealed class Trail
         float advance = Speed * dt;
         // The slight stride lengthening at top speed avoids a rapid double-time gait.
         cycles += advance / (5.12f + Math.Max(0,Speed-11)*.13f);
+        bool wasAtRiver = RiverFork(distance);
         distance += advance;
+        if (!wasAtRiver && RiverFork(distance))
+            target = target < 0 ? -1 : 1; // With no choice, take the safe bank.
         if(AdventureDone||Expired){
             if(AdventureDone)distance=start+LevelGoal(level);
             won=true;
@@ -528,6 +567,7 @@ public sealed class Trail
             if (m.used || m.Position(distance) > distance + .52f)
                 continue;
             m.used = true;
+            if (RiverFork(m.at) && m.lane != target) continue;
             float gap = Math.Abs((m.IsHazard ? x : Reach) - m.Lane);
             if (gap>(m.IsHazard?.475f:.57f) && !(m.type==Token.Paw&&(magnet>0||boost>0)))
             {

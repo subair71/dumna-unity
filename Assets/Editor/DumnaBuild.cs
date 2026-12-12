@@ -176,14 +176,14 @@ public static class DumnaBuild
         PlayerSettings.defaultInterfaceOrientation = UIOrientation.Portrait;
         PlayerSettings.colorSpace = ColorSpace.Linear;
         PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.bilvok.dumna.shola");
-        PlayerSettings.bundleVersion = "0.7.0";
+        PlayerSettings.bundleVersion = "0.8.0";
         var badgePath="Assets/DumnaLauncher.jpg";
         File.WriteAllBytes(badgePath,Convert.FromBase64String(File.ReadAllText("Native/Launcher.jpg.b64")));
         AssetDatabase.ImportAsset(badgePath,ImportAssetOptions.ForceSynchronousImport);
         var badge=AssetDatabase.LoadAssetAtPath<Texture2D>(badgePath);
         if(badge==null)throw new BuildFailedException("Missing launcher icon");
         PlayerSettings.SetIcons(NamedBuildTarget.Unknown,new[]{badge},IconKind.Any);
-        PlayerSettings.Android.bundleVersionCode = 7;
+        PlayerSettings.Android.bundleVersionCode = 9;
         PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
         PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;

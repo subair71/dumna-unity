@@ -79,15 +79,15 @@ public sealed class Pickups
             var t = pool[k][j];
             if(!t.gameObject.activeSelf)t.gameObject.SetActive(true);
             float z=m.Position(run.distance);
-            t.position = Forest.Point(z, m.Lane * 1.85f);
+            t.position = Forest.RunnerPoint(z, m.Lane * 1.85f);
             t.rotation = Forest.Heading(z);
             if (!m.IsHazard)
             {
                 // Zip line coins hang at the tiger's height under the rope.
                 t.position += Vector3.up * (.86f + 2.4f * Trail.ZipAt(m.at) + .08f * Mathf.Sin(m.at + run.distance));
-                if(m.type==Token.Paw && (run.magnet>0||run.Boosting)){
+                if(m.type==Token.Paw && (run.magnet>0||run.Boosting) && (!Trail.RiverFork(z) || m.lane == run.target)){
                     float pull=Mathf.SmoothStep(0,1,Mathf.InverseLerp(7,.55f,m.at-run.distance));
-                    t.position=Vector3.Lerp(t.position,Forest.Point(run.distance+.5f,run.Reach*1.85f)+Vector3.up*(.78f+run.Rise),pull);
+                    t.position=Vector3.Lerp(t.position,Forest.RunnerPoint(run.distance+.5f,run.Reach*1.85f)+Vector3.up*(.78f+run.Rise),pull);
                 }
                 t.Rotate(0, 45 * Mathf.Sin(run.distance * .54f + m.at * .1f), 0);
             }
